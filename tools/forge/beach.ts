@@ -1,5 +1,5 @@
 // Everything standing on the beach. Units are metres; +Y up.
-import { Mesh, type V3, type Vert, type Sdf, clamp, lerp, smooth, smin, smax, box, cone, sphere, ellipsoid, sculpt, sheet, tube, curve, hex, mix3, mul, add, mad, sub, norm, cross, len, fbm, noise, rng } from './core.ts';
+import { Mesh, simplify, type V3, type Vert, type Sdf, clamp, lerp, smooth, smin, smax, box, cone, sphere, ellipsoid, sculpt, sheet, tube, curve, hex, mix3, mul, add, mad, sub, norm, cross, len, fbm, noise, rng } from './core.ts';
 import { ground, shoreZ, PROPS, PALMS, ROCKS } from '../../src/world/layout.ts';
 
 type Mat = [number, number, number, number];
@@ -311,7 +311,7 @@ export function buildBeach() {
   const make: Record<string, (v: number, k: number) => Mesh> = { umbrella: (v) => umbrella(v), towel, chair: (v) => chair(v), cooler, bucket: (v) => bucket(v), castle, ball, basket, flipflops, board: (v) => board(v), tower, boat, driftwood: (_v, k) => driftwood(k) };
   const camps: Record<string, Mesh> = { campA: new Mesh(), campB: new Mesh(), campC: new Mesh(), campD: new Mesh() }, rocks = new Mesh(), scatter = new Mesh(), sky = new Mesh(), blobs: { x: number; z: number; r: number; k: number }[] = [];
   PROPS.forEach((p, k) => {
-    const m = make[p.kind](p.v ?? 0, k), g = ground(...p.at), t = new Mesh(); t.place(m, [p.at[0], 0, p.at[1]], p.yaw, p.s ?? 1);
+    const full = make[p.kind](p.v ?? 0, k), m = p.kind === 'towel' ? full : simplify(full, Math.round((full.i.length / 3) * 0.48), 0.2), g = ground(...p.at), t = new Mesh(); t.place(m, [p.at[0], 0, p.at[1]], p.yaw, p.s ?? 1);
     const drape = p.kind === 'towel' || p.kind === 'flipflops' || p.kind === 'driftwood';
     t.v = t.v.map((v) => ({ ...v, p: [v.p[0], v.p[1] + (drape ? ground(v.p[0], v.p[2]) : g), v.p[2]] })); camps[p.at[0] < -8 ? 'campA' : p.at[0] < 1.5 ? 'campB' : p.at[0] < 9 ? 'campC' : 'campD'].add(t);
     if (p.ao) blobs.push({ x: p.at[0], z: p.at[1], r: p.ao, k: 0.42 }); if (p.kind === 'towel') blobs.push({ x: p.at[0], z: p.at[1], r: 0.95, k: 0.16 });
@@ -335,5 +335,6 @@ export function buildBeach() {
   for (let k = 0; k < 4000 && shrubs.length < 34; k++) { const x = (r() - 0.5) * 62, z = 11 + r() * 16, y = ground(x, z); if (y < 1.6 || (Math.abs(x - 3) < 2 && z < 18) || shrubs.some((s) => Math.hypot(s[0] - x, s[2] - z) < 1.6)) continue; shrubs.push([x, y - 0.06, z, r() * 6.28, 0.8 + r() * 0.9]); blobs.push({ x, z, r: 0.75, k: 0.4 }); }
   const P = palm(), T = terrain();
   const round = (a: number[][]) => a.map((q) => q.map((n) => +n.toFixed(3)));
-  return { meshes: { land: T.land, water: T.water, ...camps, rocks, scatter, buoys, clouds: sky, islands: isl, sailboat: sailboat(), palmTrunk: P.trunk, palmLeaves: P.leaves, grass: grassTuft(), shrub: shrub() }, blobs, meta: { rocks: heightGrid(rocks), grass: round(grass), shrubs: round(shrubs) } };
+  const lean = (m: Mesh, k: number) => simplify(m, Math.round((m.i.length / 3) * k), 0.1);
+  return { meshes: { land: T.land, water: T.water, ...camps, rocks: lean(rocks, 0.5), scatter: lean(scatter, 0.4), buoys, clouds: lean(sky, 0.42), islands: isl, sailboat: sailboat(), palmTrunk: lean(P.trunk, 0.5), palmLeaves: P.leaves, grass: grassTuft(), shrub: shrub() }, blobs, meta: { rocks: heightGrid(rocks), grass: round(grass), shrubs: round(shrubs) } };
 }

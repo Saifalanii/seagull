@@ -224,3 +224,38 @@ export class Pack {
     const l = Buffer.alloc(4); l.writeUInt32LE(h.length); return Buffer.concat([l, h, ...this.chunks]);
   }
 }
+
+/** Edge-collapse simplifier. Keeps silhouettes, open edges and colour boundaries; drops triangles where nothing is happening. */
+export function simplify(m: Mesh, target: number, colour = 0.02): Mesh {
+  const n = m.v.length, T = m.i.slice(), nt = T.length / 3, Q = new Float64Array(n * 10), tris: Set<number>[] = Array.from({ length: n }, () => new Set()), dead = new Uint8Array(nt), gone = new Uint8Array(n), ver = new Uint32Array(n), lock = new Uint8Array(n);
+  const P = m.v.map((v) => v.p), edge = new Map<number, number>();
+  for (let t = 0; t < nt; t++) {
+    const [a, b, c] = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]], N = cross(sub(P[b], P[a]), sub(P[c], P[a])), A = len(N) / 2, u = norm(N), d = -dot(u, P[a]);
+    for (const x of [a, b, c]) { tris[x].add(t); const q = [u[0] * u[0], u[0] * u[1], u[0] * u[2], u[0] * d, u[1] * u[1], u[1] * u[2], u[1] * d, u[2] * u[2], u[2] * d, d * d]; for (let k = 0; k < 10; k++) Q[x * 10 + k] += q[k] * A; }
+    for (const [x, y] of [[a, b], [b, c], [c, a]]) { const k = Math.min(x, y) * n + Math.max(x, y); edge.set(k, (edge.get(k) ?? 0) + 1); }
+  }
+  for (const [k, c] of edge) if (c !== 2) { lock[Math.floor(k / n)] = 1; lock[k % n] = 1; }
+  const err = (q: number, p: V3) => { const [x, y, z] = p, o = q * 10; return Q[o] * x * x + 2 * Q[o + 1] * x * y + 2 * Q[o + 2] * x * z + 2 * Q[o + 3] * x + Q[o + 4] * y * y + 2 * Q[o + 5] * y * z + 2 * Q[o + 6] * y + Q[o + 7] * z * z + 2 * Q[o + 8] * z + Q[o + 9]; };
+  // binary heap of [cost, from, to, version sum]
+  const H: [number, number, number, number][] = [], push = (e: [number, number, number, number]) => { let i = H.push(e) - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+  const pop = () => { const r = H[0], l = H.pop()!; if (H.length) { H[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[i][0] <= H[c][0]) break; [H[i], H[c]] = [H[c], H[i]]; i = c; } } return r; };
+  const cost = (a: number, b: number) => { const L = len(sub(P[a], P[b])), ca = m.v[a].c, cb = m.v[b].c, dc = Math.abs(ca[0] - cb[0]) + Math.abs(ca[1] - cb[1]) + Math.abs(ca[2] - cb[2]); return err(a, P[b]) + err(b, P[b]) + L * L * (colour * dc * dc * L * L * 40 + 1e-7) + L * L * L * L * 0.02; };
+  const offer = (a: number, b: number) => { if (!lock[a]) push([cost(a, b), a, b, ver[a] + ver[b]]); if (!lock[b]) push([cost(b, a), b, a, ver[a] + ver[b]]); };
+  for (const k of edge.keys()) offer(Math.floor(k / n), k % n);
+  const around = (a: number) => { const s = new Set<number>(); for (const t of tris[a]) for (let k = 0; k < 3; k++) if (T[t * 3 + k] !== a) s.add(T[t * 3 + k]); return s; };
+  let left = nt;
+  while (left > target && H.length) {
+    const [, a, b, s] = pop(); if (gone[a] || gone[b] || s !== ver[a] + ver[b]) continue;
+    const na = around(a); if (!na.has(b)) continue; let shared = 0; for (const x of around(b)) if (na.has(x)) shared++; if (shared > 2) continue;
+    let ok = true;
+    for (const t of tris[a]) { const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]]; if (v.includes(b)) continue; const p = v.map((x) => P[x]), q = v.map((x) => P[x === a ? b : x]), n0 = norm(cross(sub(p[1], p[0]), sub(p[2], p[0]))), c1 = cross(sub(q[1], q[0]), sub(q[2], q[0])), n1 = norm(c1); if (dot(n0, n1) < 0.55 || len(c1) < 1e-9) { ok = false; break; } }
+    if (!ok) continue;
+    for (const t of [...tris[a]]) { const o = t * 3; if (T[o] === b || T[o + 1] === b || T[o + 2] === b) { dead[t] = 1; left--; for (let k = 0; k < 3; k++) tris[T[o + k]].delete(t); } else { for (let k = 0; k < 3; k++) if (T[o + k] === a) T[o + k] = b; tris[b].add(t); } }
+    gone[a] = 1; for (let k = 0; k < 10; k++) Q[b * 10 + k] += Q[a * 10 + k]; ver[b]++; for (const x of around(b)) offer(b, x);
+  }
+  const out = new Mesh(), map = new Map<number, number>();
+  for (let t = 0; t < nt; t++) if (!dead[t]) for (let k = 0; k < 3; k++) { const x = T[t * 3 + k]; let y = map.get(x); if (y === undefined) { y = out.vert(m.v[x]); map.set(x, y); } out.i.push(y); }
+  return out;
+}
+/** Drop triangles buried inside something else. */
+export function bury(m: Mesh, f: Sdf, depth: number): Mesh { const o = new Mesh(), map = new Map<number, number>(), hid = m.v.map((v) => f(...v.p) < -depth); for (let k = 0; k < m.i.length; k += 3) if (!(hid[m.i[k]] && hid[m.i[k + 1]] && hid[m.i[k + 2]])) for (let q = 0; q < 3; q++) { const x = m.i[k + q]; let y = map.get(x); if (y === undefined) { y = o.vert(m.v[x]); map.set(x, y); } o.i.push(y); } return o; }

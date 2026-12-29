@@ -1,0 +1,68 @@
+// Things to steal, things to be hit by. Drawn a little larger than life so they read from the air.
+import { Mesh, simplify, type V3, clamp, lerp, smooth, smin, smax, ellipsoid, cone, sphere, box, sculpt, sheet, tube, curve, hex, mix3, mul, norm, noise, rng } from './core.ts';
+type M4 = [number, number, number, number];
+const CORAL = hex('#FF6B57'), CREAM = hex('#FFF6E4'), BUTTER = hex('#FFD166'), TEAL = hex('#1FA59A'), INK = hex('#23262E'), TAU = Math.PI * 2;
+const sh = (c: V3, ao: number) => mul(c, lerp(0.5, 1, ao));
+const lathe = (o: [number, number][], seg: number, c: (v: number, a: number) => V3, m: M4) => sheet(seg, o.length - 1, (u, v) => { const q = o[Math.round(v * (o.length - 1))], a = u * TAU; return { p: [Math.cos(a) * q[0], q[1], Math.sin(a) * q[0]], c: c(v, a), uv: [u, v], m }; });
+
+function chips(): Mesh {
+  const m = new Mesh(), r = rng(3), N = 12;
+  for (let k = 0; k < N; k++) m.add(sheet(2, 6, (u, v) => { const a = ((k + u) / N) * TAU, q = 0.012 + v * 0.088, y = 0.01 + v * 0.2 + 0.035 * smooth(0.6, 1, v) * Math.max(0, Math.sin(a)); return { p: [Math.cos(a) * q, y, Math.sin(a) * q], c: k % 2 ? CORAL : CREAM, m: [0.8, 0, 0, 0.3] }; }));
+  for (let k = 0; k < 22; k++) { const a = r() * TAU, q = Math.sqrt(r()) * 0.068, x = Math.cos(a) * q, z = Math.sin(a) * q, h = 0.24 + r() * 0.09, lx = x * 1.5 + (r() - 0.5) * 0.05, lz = z * 1.5 + (r() - 0.5) * 0.05, c = mix3(hex('#FFD873'), hex('#EFA62F'), r()); m.add(tube([[x * 0.8, 0.12, z * 0.8], [(x + lx) / 2, 0.2, (z + lz) / 2], [lx, h, lz]], () => 0.0125, 4, (t) => ({ c: t > 0.95 ? mul(c, 0.8) : c, m: [0.65, 0, 0, 0.2] }), [0, 0, 1])); }
+  return m;
+}
+function icecream(): Mesh {
+  const m = new Mesh(); m.add(lathe([[0.004, 0], [0.018, 0.04], [0.034, 0.08], [0.052, 0.12], [0.064, 0.155], [0.07, 0.158], [0.07, 0.178], [0.05, 0.178]], 20, (v, a) => mul(hex('#E2A25A'), 0.82 + 0.22 * (Math.sin(a * 8 + v * 18) * Math.sin(a * 8 - v * 18) > -0.2 ? 1 : 0)), [0.8, 0, 0, 0.1]));
+  m.add(sculpt((x, y, z) => { const a = Math.atan2(z, x), t = clamp((y - 0.17) / 0.17), R = lerp(0.075, 0.006, Math.pow(t, 0.85)); return smin((Math.hypot(x, z) - R - 0.009 * Math.sin(a * 1 - y * 95)) * 0.75, sphere([x, y, z], [0, 0.205, 0], 0.07), 0.02) + (y < 0.165 ? 0.165 - y : 0); }, [-0.1, 0.15, -0.1], [0.1, 0.36, 0.1], 0.012, (p, n, ao) => ({ c: sh(mix3(hex('#FFF7E8'), hex('#FF9DB4'), smooth(0.2, 0.31, p[1] + noise(p[0] * 20, 1, p[2] * 20) * 0.02) * 0.8), ao), m: [0.4, 0, 0, 0.4] }), 0.03));
+  m.add(sculpt((x, y, z) => cone([x, y, z], [0.03, 0.25, 0.01], [0.075, 0.36, 0.03], 0.012, 0.012), [0.0, 0.22, -0.02], [0.1, 0.39, 0.06], 0.009, () => ({ c: hex('#6B3A22'), m: [0.6, 0, 0, 0] }))); return m;
+}
+function hotdog(): Mesh {
+  const m = new Mesh(); m.add(sculpt((x, y, z) => { const b = (s: number) => ellipsoid([x, y, z], [s * 0.035, 0.045, 0], [0.043, 0.045, 0.15]); return smax(smin(b(1), b(-1), 0.02), -cone([x, y, z], [0, 0.095, -0.2], [0, 0.095, 0.2], 0.033, 0.033), 0.008); }, [-0.1, -0.01, -0.17], [0.1, 0.11, 0.17], 0.014, (p, n, ao) => ({ c: sh(mix3(hex('#F7D49A'), hex('#D98E45'), smooth(0.1, 0.9, Math.abs(n[0]) + n[1] * 0.3)), ao), m: [0.7, 0, 0, 0.2] }), 0.03));
+  m.add(sculpt((x, y, z) => cone([x, y - z * z * 0.5, z], [0, 0.082, -0.155], [0, 0.082, 0.155], 0.027, 0.027), [-0.05, 0.03, -0.2], [0.05, 0.14, 0.2], 0.012, (p, n, ao) => ({ c: sh(hex('#C4502F'), ao), m: [0.3, 0, 0, 0.1] })));
+  m.add(tube(Array.from({ length: 30 }, (_, k) => { const z = (k / 29 - 0.5) * 0.28; return [Math.sin(k * 1.25) * 0.014, 0.11 + z * z * 0.5, z] as V3; }), () => 0.006, 6, () => ({ c: hex('#FFC72E'), m: [0.35, 0, 0, 0.2] }), [0, 1, 0])); return m;
+}
+function donut(): Mesh {
+  const r = rng(8), sp = Array.from({ length: 34 }, () => { const a = r() * TAU, q = 0.075 + (r() - 0.5) * 0.05; return [Math.cos(a) * q, Math.sin(a) * q, r() * 3, Math.floor(r() * 4)]; }), m = new Mesh();
+  const tor = (x: number, y: number, z: number, R: number) => Math.hypot(Math.hypot(x, z) - 0.075, (y - 0.04) * 1.12) - R;
+  m.add(sculpt((x, y, z) => tor(x, y, z, 0.042), [-0.13, -0.01, -0.13], [0.13, 0.09, 0.13], 0.014, (p, n, ao) => ({ c: sh(hex('#E0A052'), ao), m: [0.7, 0, 0, 0.1] }), 0.03));
+  m.add(sculpt((x, y, z) => smax(tor(x, y, z, 0.0465), 0.046 + 0.008 * Math.sin(Math.atan2(z, x) * 7) - y, 0.006), [-0.13, 0.03, -0.13], [0.13, 0.095, 0.13], 0.011, (p, n, ao) => ({ c: sh(hex('#FF8FB0'), ao), m: [0.25, 0, 0, 0.3] }), 0.03));
+  for (const [x, z, a, k] of sp) { const h = 0.04 + Math.sqrt(Math.max(0, 0.0465 ** 2 - (Math.hypot(x, z) - 0.075) ** 2)) / 1.12, dx = Math.cos(a) * 0.008, dz = Math.sin(a) * 0.008; m.add(tube([[x - dx, h, z - dz], [x + dx, h, z + dz]], () => 0.0032, 5, () => ({ c: [CREAM, TEAL, BUTTER, CORAL][k], m: [0.4, 0, 0, 0] }), [0, 1, 0])); } return m;
+}
+function melon(): Mesh {
+  const m = sculpt((x, y, z) => { const q = Math.hypot(x, y - 0.17); return smax(smax(q - 0.165, Math.abs(z) - 0.028, 0.008), y - 0.17, 0.008); }, [-0.19, -0.01, -0.05], [0.19, 0.19, 0.05], 0.0115, (p, n, ao) => { const q = Math.hypot(p[0], p[1] - 0.17); return { c: sh(q > 0.155 ? hex('#2E7D43') : q > 0.138 ? hex('#EAF3C8') : hex('#F2473F'), ao), m: [0.35, 0, 0, 0.3] }; }, 0.03);
+  for (const s of [1, -1]) for (let k = 0; k < 7; k++) { const a = Math.PI * (1.12 + 0.125 * k), q = k % 2 ? 0.1 : 0.068; m.add(sculpt((x, y, z) => ellipsoid([x, y, z], [Math.cos(a) * q, 0.17 + Math.sin(a) * q, s * 0.0275], [0.006, 0.0095, 0.004]), [Math.cos(a) * q - 0.012, 0.155 + Math.sin(a) * q, s * 0.0275 - 0.008], [Math.cos(a) * q + 0.012, 0.185 + Math.sin(a) * q, s * 0.0275 + 0.008], 0.006, () => ({ c: INK, m: [0.4, 0, 0, 0] }))); }
+  return m;
+}
+function sunglasses(): Mesh {
+  const m = new Mesh(); for (const s of [1, -1]) {
+    m.add(tube(Array.from({ length: 25 }, (_, k) => { const a = (k / 24) * TAU, e = 0.75; const cx = Math.cos(a), sy = Math.sin(a); return [s * 0.062 + Math.sign(cx) * Math.pow(Math.abs(cx), e) * 0.05, 0.05 + Math.sign(sy) * Math.pow(Math.abs(sy), e) * 0.04, 0.0] as V3; }), () => 0.0095, 7, () => ({ c: CORAL, m: [0.25, 0, 0, 0] }), [0, 0, 1], false));
+    m.add(sculpt((x, y, z) => ellipsoid([x, y, z], [s * 0.062, 0.05, 0], [0.05, 0.04, 0.007]), [s * 0.062 - 0.06, 0, -0.015], [s * 0.062 + 0.06, 0.1, 0.015], 0.01, (p) => ({ c: mix3(hex('#1B2B3F'), hex('#3E7C9A'), smooth(0.03, 0.09, p[1])), m: [0.06, 0, 0, 0] })));
+    m.add(tube(curve([[s * 0.112, 0.062, -0.004], [s * 0.116, 0.062, -0.08], [s * 0.112, 0.045, -0.15]], 10), () => 0.0075, 6, () => ({ c: CORAL, m: [0.25, 0, 0, 0] }), [0, 1, 0])); }
+  m.add(tube(curve([[-0.016, 0.062, 0], [0, 0.07, 0.004], [0.016, 0.062, 0]], 6), () => 0.008, 6, () => ({ c: CORAL, m: [0.25, 0, 0, 0] }), [0, 1, 0])); return m;
+}
+function phone(): Mesh {
+  const m = sculpt((x, y, z) => smin(box([x, y, z], [0, 0.016, 0], [0.062, 0.014, 0.12], 0.012), box([x, y, z], [0.032, 0.0, -0.085], [0.02, 0.008, 0.02], 0.006), 0.004), [-0.08, -0.02, -0.14], [0.08, 0.05, 0.14], 0.0125, (p, n, ao) => ({ c: sh(TEAL, ao), m: [0.35, 0, 0, 0] }), 0.03);
+  m.add(sheet(6, 10, (u, v) => { const x = (u - 0.5) * 0.106, z = (v - 0.5) * 0.222; return { p: [x, 0.0312, z], c: v < 0.12 ? hex('#26324C') : mix3(hex('#FF9D6E'), hex('#3B64B8'), smooth(0.1, 0.95, v)), m: [0.08, 0, 0, 0.2] }; })); for (let i = 0; i < 12; i++) { const x = ((i % 3) - 1) * 0.03, z = (Math.floor(i / 3) - 1.2) * 0.036; m.add(sheet(1, 1, (u, v) => ({ p: [x + (u - 0.5) * 0.02, 0.0322, z + (v - 0.5) * 0.02], c: [CREAM, BUTTER, CORAL, TEAL][(i * 7) % 4], m: [0.1, 0, 0, 0.3] }))); } return m;
+}
+function camera(): Mesh {
+  const m = sculpt((x, y, z) => smin(box([x, y, z], [0, 0.065, 0], [0.105, 0.062, 0.036], 0.016), box([x, y, z], [0.0, 0.135, 0], [0.036, 0.02, 0.026], 0.012), 0.012), [-0.13, -0.01, -0.06], [0.13, 0.17, 0.06], 0.0135, (p, n, ao) => ({ c: sh(p[1] > 0.1 ? CREAM : hex('#7A4A34'), ao), m: [0.5, 0, 0, 0] }), 0.03);
+  const L = new Mesh(); L.add(lathe([[0.05, 0], [0.052, 0.045], [0.046, 0.055], [0.04, 0.052], [0.034, 0.03], [0.001, 0.036]], 22, (v) => (v < 0.45 ? INK : v < 0.7 ? hex('#C9CED6') : hex('#27406B')), [0.12, 0, 0, 0])); m.place(L, [0.01, 0.065, 0.03], 0, 1, -Math.PI / 2 + Math.PI);
+  m.add(sculpt((x, y, z) => sphere([x, y, z], [0.075, 0.137, 0], 0.016), [0.05, 0.11, -0.025], [0.1, 0.16, 0.025], 0.01, () => ({ c: CORAL, m: [0.3, 0, 0, 0] }))); return m.agree();
+}
+function wallet(): Mesh {
+  const m = sculpt((x, y, z) => smin(box([x, y, z], [0, 0.017, 0], [0.095, 0.015, 0.065], 0.012), box([x, y, z], [0, 0.037, 0.003], [0.093, 0.012, 0.063], 0.01), 0.003), [-0.12, -0.01, -0.09], [0.12, 0.07, 0.09], 0.0135, (p, n, ao) => ({ c: sh(hex('#8A4B2F'), ao), m: [0.55, 0, 0, 0] }), 0.03);
+  for (let k = 0; k < 3; k++) m.add(sheet(8, 2, (u, v) => ({ p: [(u - 0.5) * 0.165 + k * 0.004, 0.028 + k * 0.003 + 0.006 * Math.sin(u * 8 + k), -0.055 - v * (0.03 + k * 0.012)], c: mix3(hex('#7FB58A'), hex('#CFE6C2'), k / 3 + 0.15 * v), m: [0.85, 0, 0, 0.3] }))); return m;
+}
+function flipflop(): Mesh {
+  const m = sculpt((x, y, z) => smax(Math.hypot(x - 0.012 * Math.sin(z * 12), z - clamp(z, -0.1, 0.09)) - (0.05 + 0.016 * smooth(-0.05, 0.1, z)), Math.abs(y - 0.016) - 0.015, 0.012), [-0.09, -0.01, -0.18], [0.09, 0.045, 0.18], 0.0145, (p, n) => ({ c: n[1] > 0.6 ? BUTTER : TEAL, m: [0.7, 0, 0, 0] }), 0.03);
+  for (const q of [-1, 1]) m.add(tube(curve([[0, 0.03, 0.088], [q * 0.026, 0.075, 0.035], [q * 0.056, 0.024, -0.035]], 10), () => 0.0095, 6, () => ({ c: CORAL, m: [0.5, 0, 0, 0] }), [0, 1, 0])); return m;
+}
+function ball(): Mesh { const m = new Mesh(), cs = [CORAL, CREAM, TEAL, CREAM, BUTTER, CREAM]; for (let k = 0; k < 6; k++) m.add(sheet(4, 12, (s, t) => { const a = ((k + s) / 6) * TAU, b = 0.001 + t * (Math.PI - 0.002), d: V3 = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]; return { p: mul(d, 0.19), n: d, c: cs[k], m: [0.28, 0, 0, 0.3] }; }, true)); return m; }
+function ring(): Mesh { return tube(Array.from({ length: 33 }, (_, k) => [Math.cos((k / 32) * TAU) * 0.24, 0, Math.sin((k / 32) * TAU) * 0.24] as V3), () => 0.07, 12, (t) => ({ c: Math.floor(t * 8 + 0.5) % 2 ? CORAL : CREAM, m: [0.4, 0, 0, 0] }), [0, 1, 0], false); }
+function dropping(): Mesh { return sculpt((x, y, z) => smin(sphere([x, y, z], [0, 0, 0], 0.062), cone([x, y, z], [0, 0.02, 0], [0.01, 0.15, 0], 0.05, 0.006), 0.03), [-0.09, -0.09, -0.09], [0.09, 0.18, 0.09], 0.017, (p, n) => ({ c: mix3(hex('#FFFDF2'), hex('#C5CB9E'), smooth(0.4, -0.9, n[1])), m: [0.2, 0, 0, 0.3] })); }
+function splat(): Mesh { const r = rng(5), arms = Array.from({ length: 11 }, (_, k) => [(k / 11) * TAU + r() * 0.3, 0.2 + r() * 0.2, 0.03 + r() * 0.028]);
+  return sculpt((x, y, z) => { let d = ellipsoid([x, y, z], [0, 0, 0], [0.21, 0.035, 0.19]); for (const [a, l, q] of arms) { d = smin(d, ellipsoid([x, y, z], [Math.cos(a) * l, 0, Math.sin(a) * l], [q * 1.3, 0.024, q * 1.3]), 0.05); } return d; }, [-0.5, 0, -0.5], [0.5, 0.06, 0.5], 0.019, (p, n) => ({ c: mix3(hex('#FFFDF4'), hex('#B9C08F'), smooth(0.14, 0.05, Math.hypot(p[0] - 0.03, p[2] + 0.02)) * 0.55), m: [0.2, 0, 0, 0.2] }), 0.03); }
+
+const raw: Record<string, () => Mesh> = { chips, icecream, hotdog, donut, melon, sunglasses, phone, camera, wallet, flipflop, ball, ring, dropping, splat };
+const BUDGET: Record<string, number> = { icecream: 800, hotdog: 1000, donut: 1500, melon: 900, sunglasses: 900, phone: 600, camera: 800, wallet: 500, flipflop: 500, dropping: 260, splat: 420 };
+export const ITEMS: Record<string, () => Mesh> = Object.fromEntries(Object.entries(raw).map(([n, f]) => [n, () => (BUDGET[n] ? simplify(f(), BUDGET[n]) : f())]));

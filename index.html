@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Beach Bandit</title>
-<meta name="claude:search" content="Beach Bandit, a playable 3D prototype of a third-person arcade game about a mischievous seagull. Walk, run, take off, flap, glide and land around a sunny cartoon cove with umbrellas, deckchairs, palms, dunes and a lifeguard hut. Made for phones held upright, with a thumb stick and a fly button; also works with a keyboard.">
+<meta name="claude:search" content="Beach Bandit, a 3D arcade game about a thieving seagull. Steal snacks and belongings from sunbathers, dodge the flip-flops an angry lifeguard throws, and aim droppings from the air to slow him down, in two-minute rounds on a sunny cartoon beach. Made for phones held upright, with a thumb stick and a fly button; also works with a keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,6 +15,10 @@
 <div id="stick"><div id="knob"></div></div>
 <button id="fly" aria-label="Fly: tap to take off, hold to climb"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 25c10-9 21-9 28 1 5-6 13-9 24-6-6 2-9 5-10 9-2 1-3 3-4 5-2 1-4 3-5 5-2 1-4 2-6 4-4-1-7-3-9-6C20 29 14 25 6 25Z"/></svg></button>
 <button id="land" aria-label="Land now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10.500 12 16l5.500-5.500M5 20h14"/></svg></button>
+<button id="poop" aria-label="Drop a splat"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="d" d="M32 7c6 11 17 21 17 33a17 17 0 0 1-34 0C15 28 26 18 32 7Z"/><path class="s" d="M24 41a9 9 0 0 0 8 8"/></svg><i></i><i></i><i></i><span id="bellytext"></span></button>
+<div id="top"><div id="scorebox"><small>Haul</small><b id="score">0</b></div><div id="clockbox"><b id="clock">2:00</b><div id="mood"></div></div></div>
+<div id="threat"><b>!</b><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 34 22H6Z"/></svg></div>
+<div id="pops"></div><div id="flash"></div>
 <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button>
 <div id="fps" hidden></div>
 <div id="hints" role="status"></div>
@@ -25,6 +29,8 @@
   <label>Show frame rate <input id="showfps" type="checkbox"></label>
   <button id="close">Back to the beach</button>
 </div>
+<div id="title" class="card"><h1>Beach<br>Bandit</h1><ul><li><b class="k food"></b>Eat snacks to fill your belly. Full birds fly slower.</li><li><b class="k loot"></b>Steal belongings for points.</li><li><b class="k splat"></b>Splat the lifeguard from the air to slow him down.</li></ul><button id="play">Start stealing</button><p id="bestline"></p></div>
+<div id="over" class="card" hidden><p id="rank"></p><div id="final">0</div><p id="record"></p><div id="tally"></div><button id="again">Play again</button></div>
 <div id="load"><h1>Beach<br>Bandit</h1><div id="track"><div id="bar"></div></div><p id="msg"></p></div>
 <div id="turn"><p>Turn your phone upright to play.</p></div>
 <script type="module" src="/src/main.ts"></script>

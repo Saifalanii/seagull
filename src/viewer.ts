@@ -20,4 +20,13 @@ const rest = { ...rig.pose };
   camera.position.set(Math.sin(o.yaw) * Math.cos(o.el), Math.sin(o.el), Math.cos(o.yaw) * Math.cos(o.el)).multiplyScalar(o.dist).add(at); camera.lookAt(at);
   stage.renderGullShadow(new THREE.Vector3(0, 0.6, 0)); renderer.render(scene, camera);
 };
+
+// ---- people: view2({ who, act, t, g, v, ...camera }) ----
+import { HumanRig, PEOPLE_COLOR } from './people/HumanRig.ts';
+import { CAST } from './people/rig.ts';
+import { strike } from './people/poses.ts';
+const pb = { geometry: Object.assign({}, ...(await Promise.all(CAST.map((c) => loadBaked(`assets/${c}.bin`)))).map((x) => x.geometry)) as Record<string, THREE.BufferGeometry> }, ib = await loadBaked('assets/items.bin'), pm = surface({ name: 'people', side: THREE.DoubleSide, color: PEOPLE_COLOR }), folk: Record<string, HumanRig> = {};
+for (const [n, g] of Object.entries(pb.geometry)) { folk[n] = new HumanRig(g, pm); folk[n].mesh.layers.enable(1); folk[n].mesh.visible = false; folk[n].mesh.frustumCulled = false; scene.add(folk[n].mesh); }
+const im = surface({ name: 'items', side: THREE.DoubleSide }); const shelf = new THREE.Group(); Object.values(ib.geometry).forEach((g, i) => { const m = new THREE.Mesh(g, im); m.layers.enable(1); m.position.set((i % 5) * 0.5 - 1, 0.02, Math.floor(i / 5) * 0.55 - 0.5); shelf.add(m); }); shelf.visible = false; scene.add(shelf);
+(window as any).view2 = (o: any) => { rig.mesh.visible = false; for (const f of Object.values(folk)) f.mesh.visible = false; shelf.visible = !!o.items; if (o.who) { const f = folk[o.who]; f.mesh.visible = true; strike(f.pose, o.act ?? 'stand', o.t ?? 1, o.g ?? 0, o.v ?? 1.4, 1); Object.assign(f.pose, o.pose); f.splat = o.splat ?? 0; f.apply(); f.mesh.updateMatrixWorld(true); } (window as any).view({ fov: 30, ...o, pose: {} }); };
 (window as any).ready = true;

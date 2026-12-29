@@ -36,7 +36,7 @@ export class GullRig {
   private t = { m: new M4(), m2: new M4(), q: new Q4(), q2: new Q4(), q3: new Q4(), v: new V(), v2: new V(), v3: new V(), a: new V(), b: new V(), c: new V() };
   private seg = [0, 1, 2].map(() => ({ q: new Q4(), flat: new Q4(), p: new V(), ax: new V() }));
 
-  constructor(geometry: THREE.BufferGeometry, fold: { root: number[]; mid: number[]; tip: number[]; n0: number[]; n1: number[] }[]) {
+  constructor(geometry: THREE.BufferGeometry, fold: { root: number[]; mid: number[]; tip: number[]; n0: number[]; n1: number[] }[], shade?: THREE.BufferGeometry) {
     const inv: M[] = [];
     for (let i = 0; i < BONE_COUNT; i++) { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; this.bones.push(b); inv.push(new M4()); }
     JOINTS.forEach((j, i) => inv[i].makeTranslation(-j.at[0], -j.at[1], -j.at[2]));
@@ -67,6 +67,7 @@ export class GullRig {
     this.mesh.bind(new THREE.Skeleton(this.bones, inv), new M4());
     this.mesh.frustumCulled = false;
     this.mesh.name = 'gull';
+    if (shade) { const s = new THREE.SkinnedMesh(shade, mat); s.bindMode = THREE.DetachedBindMode; s.bind(this.mesh.skeleton, new M4()); s.frustumCulled = false; s.layers.set(1); this.mesh.add(s); } else this.mesh.layers.enable(1);
     this.apply();
   }
 
@@ -189,6 +190,7 @@ export class GullRig {
     }
   }
 
+  headMatrix(out = new M4()) { return out.multiplyMatrices(this.mesh.matrixWorld, this.joints[JI.head]); }
   /** World-space position of a joint, for effects and the camera. */
   jointWorld(name: string, out: Vec) { return out.setFromMatrixPosition(this.joints[JI[name]]).applyMatrix4(this.mesh.matrixWorld); }
 }

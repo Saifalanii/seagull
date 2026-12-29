@@ -56,3 +56,12 @@ export function clearDistance(ax: number, ay: number, az: number, bx: number, by
   for (let i = 2; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (ay + (by - ay) * t < ground(x, z) + 0.2) return Math.max(0.25, (i - 1) / n); }
   return 1;
 }
+
+/** Steering for people on foot: bends a heading round poles, chairs and boats, and keeps them on dry sand. */
+export function walkAround(pos: { x: number; y: number; z: number }, dir: { x: number; z: number }) {
+  for (const d of discs) { if (pos.y > d.top - 0.1) continue; const dx = d.x - pos.x, dz = d.z - pos.z, ahead = dx * dir.x + dz * dir.z, side = dx * dir.z - dz * dir.x, need = d.r + 0.45; if (ahead < -0.2 || ahead > need + 1.3 || Math.abs(side) > need) continue; const k = (1 - Math.abs(side) / need) * 1.8, s = side > 0 ? -1 : 1; dir.x += dir.z * s * k; dir.z -= dir.x * s * k; }
+  for (const r of ROCKS) { const dx = pos.x - r[0], dz = pos.z - r[1], l = Math.hypot(dx, dz), need = Math.max(r[2][0], r[2][2]) + 0.8; if (l < need) { dir.x += (dx / l) * 2 * (1 - l / need) * 2; dir.z += (dz / l) * 2 * (1 - l / need) * 2; } }
+  const wet = waterDepth(pos.x, pos.z); if (wet > 0.1) dir.z += (wet - 0.1) * 6;
+  if (Math.abs(pos.x) > 23) dir.x -= Math.sign(pos.x) * (Math.abs(pos.x) - 23); if (pos.z > 14) dir.z -= pos.z - 14;
+  const l = Math.hypot(dir.x, dir.z) || 1; dir.x /= l; dir.z /= l;
+}

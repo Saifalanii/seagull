@@ -30,6 +30,8 @@ export class GullAnimator {
   private land = new Spring(210, 15); private tailY = new Spring(90, 9); private tailP = new Spring(110, 9); private headLag = new Spring(120, 14); private lean = new Spring(70, 12); private bank = new Spring(60, 12);
   private fold = 1; private openHold = 0;
   private legs: Leg[] = [1, -1].map((s) => ({ side: s as 1 | -1, world: new THREE.Vector3(), from: new THREE.Vector3(), planted: false, step: 1, off: new THREE.Vector3(), lift: 0, pitch: 0, toe: 0 }));
+  private full = 0; private gulpT = 9; /** how far the beak is held open round something */ beakOpen = 0;
+  gulp() { this.gulpT = 0; }
   private slope = 0; private climb = 0;
   onStep: (at: THREE.Vector3, side: number, speed: number) => void = () => {};
   onFlap: () => void = () => {};
@@ -80,7 +82,11 @@ export class GullAnimator {
     const sq = this.land.to(0, dt); p.bodyY -= sq * 0.75; p.squash += sq * 0.35; p.neck1 -= sq * 0.9; p.head += sq * 0.7; p.tail += sq * 0.8; p.flapL += sq; p.flapR += sq;
     p.pitch -= b.skid * -0.3; p.bodyY -= b.skid * 0.05; p.tailSpread += b.skid * 0.5;
 
-    this.gags(dt, p); this.eyes(dt, p);
+    // stuffed: rounder, lower, and a proper waddle
+    this.full = damp(this.full, b.load, 4, dt); if (this.full > 0.01) { p.squash += this.full * 0.07; if (!air) { p.bodyY -= this.full * 0.03; p.roll += Math.sin(this.gait * TAU + 0.5) * 0.07 * this.full * (W.walk + W.run); } }
+    if (b.tumble > 0) { const u = 1 - b.tumble, e = Math.sin(Math.PI * Math.min(1, u * 1.15)), q = Math.sin(this.time * 34) * e; p.roll += (air ? TAU * sm(0, 0.8, u) : 0) + q * 0.25; p.pitch -= e * 0.35; p.foldL *= 1 - e; p.foldR *= 1 - e; p.flapL += e * 0.7 + q * 0.4; p.flapR += e * 0.7 - q * 0.4; p.ruffle += e * 3; p.jaw += e * 0.6; p.lidU -= e * 0.4; p.brow -= e * 0.6; p.headYaw += q * 0.4; }
+    if (this.gulpT < 0.5) { this.gulpT += dt; const u = this.gulpT / 0.5, e = Math.sin(Math.PI * Math.min(1, u)); p.head += e * 0.45; p.neck1 += Math.sin(u * 9) * 0.12 * (1 - u); p.jaw += Math.max(0, Math.sin(u * 14)) * 0.3 * (1 - u); }
+    this.gags(dt, p); this.eyes(dt, p); p.jaw = Math.max(p.jaw, this.beakOpen);
     this.feet(dt, p, at, yaw);
     this.rig.apply();
   }

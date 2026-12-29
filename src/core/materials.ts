@@ -5,6 +5,8 @@ export const shared = {
   uTime: { value: 0 },
   uGullShadow: { value: null as THREE.DepthTexture | null },
   uGullShadowMatrix: { value: new THREE.Matrix4() },
+  uFolkShadow: { value: null as THREE.DepthTexture | null },
+  uFolkShadowMatrix: { value: new THREE.Matrix4() },
   uNoise: { value: null as THREE.Texture | null },
   /** gull position in view space: scenery between it and the lens dissolves */
   uGullFeet: { value: 0 },
@@ -21,7 +23,9 @@ varying vec4 vMat;
 varying vec2 vUvD;
 varying vec3 vWPos;
 varying vec3 vGullShadow;
+varying vec3 vFolkShadow;
 uniform mat4 uGullShadowMatrix;
+uniform mat4 uFolkShadowMatrix;
 uniform float uTime;
 `;
 const FRAG_PARS = /* glsl */ `
@@ -29,11 +33,17 @@ varying vec4 vMat;
 varying vec2 vUvD;
 varying vec3 vWPos;
 varying vec3 vGullShadow;
+varying vec3 vFolkShadow;
+uniform highp sampler2DShadow uFolkShadow;
 uniform highp sampler2DShadow uGullShadow;
 uniform sampler2D uNoise;
 uniform float uTime;
 uniform vec3 uGullView;
 uniform float uGullFeet;
+float folkShadow() {
+  vec3 q = vFolkShadow; float edge = max(abs(q.x - 0.5), abs(q.y - 0.5)); if (edge > 0.499 || q.z > 1.0) return 1.0;
+  float o = 0.8 / 1536.0; return mix(0.25 * (texture(uFolkShadow, q + vec3(o, 0.5 * o, 0.0)) + texture(uFolkShadow, q + vec3(-0.5 * o, o, 0.0)) + texture(uFolkShadow, q + vec3(-o, -0.5 * o, 0.0)) + texture(uFolkShadow, q + vec3(0.5 * o, -o, 0.0))), 1.0, smoothstep(0.44, 0.499, edge));
+}
 float gullShadow() {
   vec3 q = vGullShadow;
   if (q.x < 0.002 || q.x > 0.998 || q.y < 0.002 || q.y > 0.998 || q.z > 1.0) return 1.0;
@@ -48,7 +58,7 @@ const SUN_LOOP = THREE.ShaderChunk.lights_fragment_begin.replace(
   `getDirectionalLightInfo( directionalLight, directLight );
    vec3 openSun = directLight.color;
    $1
-   directLight.color *= gullShadow();
+   directLight.color *= gullShadow() * folkShadow();
    RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
    reflectedLight.directDiffuse += openSun * BRDF_Lambert( material.diffuseColor ) * saturate( -dot( geometryNormal, directLight.direction ) + 0.15 ) * vMat.w * vec3(1.0, 0.86, 0.66);`,
 );
@@ -94,7 +104,8 @@ export function surface(o: SurfaceOptions): THREE.MeshStandardMaterial {
           wp = instanceMatrix * wp;
         #endif
         wp = modelMatrix * wp; vWPos = wp.xyz;
-        vGullShadow = ( uGullShadowMatrix * vec4( wp.xyz + inverseTransformDirection( transformedNormal, viewMatrix ) * 0.012, 1.0 ) ).xyz;`);
+        vGullShadow = ( uGullShadowMatrix * vec4( wp.xyz + inverseTransformDirection( transformedNormal, viewMatrix ) * 0.012, 1.0 ) ).xyz;
+        vFolkShadow = ( uFolkShadowMatrix * vec4( wp.xyz + inverseTransformDirection( transformedNormal, viewMatrix ) * 0.03, 1.0 ) ).xyz;`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FRAG_PARS + (o.fragmentPars ?? ''))
       .replace('#include <color_fragment>', `#include <color_fragment>\n ${o.seeThrough ? SEE_THROUGH : ''}\n float rough = vMat.x;\n ${o.color ?? ''}`)

@@ -3,7 +3,7 @@ import type { GullInput } from '../gull/GullBody.ts';
 /** Floating stick on the left, fly button and look-drag on the right. Keyboard and mouse work too. */
 export class Controls {
   readonly state: GullInput = { x: 0, y: 0, fly: false, land: false };
-  onLook: (dx: number, dy: number) => void = () => {}; onFirst: (what: 'move' | 'fly' | 'land' | 'look') => void = () => {};
+  onLook: (dx: number, dy: number) => void = () => {}; onFirst: (what: 'move' | 'fly' | 'land' | 'look' | 'aim') => void = () => {}; onPoop: () => void = () => {};
   private stick: { id: number; x: number; y: number } | null = null; private lookId = -1; private lx = 0; private ly = 0; private flyId = -1; private keys = new Set<string>();
   private base: HTMLElement; private knob: HTMLElement; private fly: HTMLElement;
   constructor(root: HTMLElement) {
@@ -14,6 +14,8 @@ export class Controls {
     land.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); land.setPointerCapture(e.pointerId); this.state.land = true; land.classList.add('on'); this.onFirst('land'); });
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) land.addEventListener(t, landUp);
     addEventListener('keydown', (e) => { if (e.code === 'KeyE') { this.state.land = true; this.onFirst('land'); } }); addEventListener('keyup', (e) => { if (e.code === 'KeyE') landUp(); }); addEventListener('blur', landUp);
+    const poop = root.querySelector<HTMLElement>('#poop')!; poop.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); poop.classList.add('on'); this.onPoop(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) poop.addEventListener(t, () => poop.classList.remove('on'));
+    addEventListener('keydown', (e) => { if (e.code === 'KeyQ' && !e.repeat) this.onPoop(); });
     const flyUp = (e: PointerEvent) => { if (e.pointerId === this.flyId) { this.flyId = -1; this.state.fly = false; this.fly.classList.remove('on'); } };
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) this.fly.addEventListener(t, flyUp);
     // a thumb resting on the button can still nudge the view
