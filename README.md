@@ -1,37 +1,27 @@
 # Beach Bandit
 
-An original 3D arcade game about a mischievous seagull, built for iPhone Safari in landscape. **The story:** your chicks are hungry, and the giant cooler on the beach is full of food. It takes five gulls to carry it, and gulls do not work for free: each wants a present.
+An original 3D arcade game about a mischievous seagull, built for iPhone Safari in landscape. **You pick on one person at a time, take everything they own, and wear it.**
 
-- **Trick, then take.** Every present belongs to someone, and nobody lets you touch it while they are there. Each person has one weakness (below). When they are out of the way, land beside the present and pull for about two seconds.
-- **Bring it to your nest,** on the roof of the lifeguard's own tower, one at a time. The gull that wanted it joins you and wears it from then on. The five slots at the top show what today's gulls want.
-- **Lift.** With five gulls at your side, go to the cooler and stay close for five seconds. The gang carries it home and lunch rains on the chicks.
-- **No clock.** You have three feathers. Every hit costs one and makes you drop the present, which goes back to its owner if you leave it. Every delivery gives a feather back. While the gang lifts, hits only slow the lift. Lose all three and you are locked up.
-- **Every lunch is dealt anew:** who sits where, who has what and which five presents are wanted. Lifeguards get slightly quicker for the first six days.
-- **First round.** Three short scenes tell the story. The first present belongs to nobody, and nobody bothers you until it is delivered.
-- **Gold light and the line at the top** always show the next place to go and how to get past whoever is there.
-- **Two lifeguards,** one for each half of the beach. They stroll until you fly in their face, carry or pull something close by, or make them angry. Left alone they calm down. They never throw at the same moment.
-- **Drop.** Snacks (orange rings) fill the belly. A hit puts a lifeguard down for four seconds.
-- **Call.** The gang mobs the nearest lifeguard, or chases Maya off, then needs time to regroup. From the second call of the day the lifeguard sometimes catches one gull and carries it to the cage beside the tower. Hit that lifeguard on the way and it gets away; afterwards, land by the cage and pull the door open. Only one is locked up at a time, and the cooler needs all five.
-- **Locked up.** Out of feathers with at least one gull free, you wake up in the cage. Tap Call and the gang breaks you out with one feather. This works once a day; after that, or without a gull, you try the same day again.
-- **Anger.** Droppings add up for everyone but Otto: the first is wiped off, after the second they shout for a lifeguard, after the third they pick up their present, go red and chase you with it. It fades with time.
-- **Seven lunches.** Every cooler is one lunch, and the chicks grow with each. After the seventh they fly, and new eggs hatch. The title and end cards show how far they are.
-- **One beach, seven ways.** Each lunch has its own light, its own rule, and its own place for the cooler and the start (`src/game/lunches.ts`, `src/world/looks.ts`):
-  1. Sunny morning: everyone guards one thing, trick them.
-  2. Siesta: everyone is asleep, land softly and tiptoe.
-  3. Lost property: the lifeguards carry all five presents and drop one when you hit or mob them.
-  4. Morning mist: Maya and Lena join in, and nobody sees far.
-  5. Stormy wind: the presents blow along the beach, catch them.
-  6. Campfire night: people sit by their fires, umbrellas are folded, and lifeguards only see you in their torchlight.
-  7. The big feast: a bit of everything, and then the chicks fly.
+- **The target.** The three pictures at the top are what to take. The game never says how, or in which order. First up is Rosa: a beach bag, a necklace and a sun hat. `TARGETS` in `src/game/Game.ts` is the list; the next people go there.
+- **No scripted solutions.** People follow the same few rules everywhere, and every way in comes from those rules:
 
-| Person | How to get them away |
+| What people do | What that lets you do |
 |---|---|
-| Otto | A dropping on his head: he runs to the sea to wash |
-| Rosa | Fly right at her: you snatch her snack, and she storms off for a new one |
-| Bruno | He sleeps. Tiptoe; running or flapping close by wakes him |
-| Maya | Tap Call near her with at least one gull |
-| Finn | Goes for a swim every half minute or so |
-| Lena | Fly close to annoy her. She calls a lifeguard, who runs right into her, and she marches him off |
+| Wipe their face when a dropping lands on them | Take anything while they cannot see |
+| Yawn and doze off when it stays quiet | Tiptoe up; running or flapping close by wakes them |
+| Run from a flock (Call) | The hat falls off on the way, the bag stays behind |
+| Chase whoever took their snack | Wear them out, and rob them while they catch their breath |
+| Go and look at a noise (a dropping close by) | Their bag is alone for a moment |
+| Shout for a lifeguard when angry | Lifeguards in a hurry only look at you, and run right into them |
+| Hit you when you hang about | Pull anyway. It works, and costs feathers |
+
+- **They learn.** The trick that worked last does not work twice in a row. After the first theft Rosa keeps looking about; after the second she stands up with a hand on what is left, and a lifeguard stays closer.
+- **The nest,** on the roof of the lifeguard's own tower. What you bring there is yours for good and saved at once. Put things on or take them off, then fly out again. Land there any time to change.
+- **Powers.** The sun hat hides you while you sit still.
+- **Caught.** Three feathers. A hit costs one and makes you drop what you carry. Without feathers you sit in the cage until your gang breaks you out, and then you carry on. Nothing you own is ever lost.
+- **Two lifeguards,** one for each half of the beach. They stroll until you fly in their face, rob someone close by or make them angry, and calm down when left alone.
+- **Stuck?** No text. After a good while the gull starts glancing at something useful.
+- **The light** moves from morning to night as Rosa loses her things (`src/world/looks.ts`).
 
 Every model, texture and animation is generated by code in this repository. Only the sounds are recordings, all free to use; see `sounds/CREDITS.md`.
 
@@ -58,8 +48,9 @@ npm run site     # the same build copied to docs/, which GitHub Pages serves
 | `src/gull/GullBody.ts` | Movement on sand, in the air and on water |
 | `src/people/` | The lifeguards and sunbathers: shared skeleton, poses, walking |
 | `src/game/Game.ts` | The rules, with no page or drawing code, so checks can play it |
-| `src/game/Gang.ts` | The gang, the nest and chicks, carried loot, ropes |
-| `src/game/Hud.ts`, `Marks.ts` | Gang counter, next step, feathers and warnings; rings, aiming circle and splats on the sand |
+| `src/game/Gang.ts` | The gang and the nest |
+| `src/game/Wardrobe.ts` | What the gull wears, carries and keeps in the nest |
+| `src/game/Hud.ts`, `Marks.ts` | What to take, feathers and warnings; rings, aiming circle and splats on the sand |
 | `src/core/view.ts` | Landscape on any phone, turned or not |
 | `src/world/` | Beach layout, sea, sky, light, collisions, effects |
 | `src/camera/`, `src/input/` | Follow camera; touch, mouse and keyboard |
@@ -69,7 +60,8 @@ npm run site     # the same build copied to docs/, which GitHub Pages serves
 ```
 npm run check                      # types
 node tools/soak.ts 1               # ten simulated minutes of random play
-node tools/rules.ts 1 4             # each rule, then bots playing whole rounds
+node tools/rules.ts checks         # each rule
+node tools/rules.ts bots all 3     # bots robbing Rosa in every way
 node tools/flight.ts                # the stick in 8 directions, straight flight, hover, landing, rim
 npm run preview & node tools/touch.mjs . [upright]   # real touch events in the built game
 node tools/play.mjs out.png '[{"run":1}]'  # scripted screenshots (needs npm run dev:only)
@@ -84,15 +76,15 @@ Recordings live in `sounds/` as `<cue>-<n>.mp3`; `tools/forge/sounds.ts` packs t
 | Heard | When |
 |---|---|
 | Sea | always, louder near the water |
-| Gulls | far off now and then; stealing, a new gull, the gang ready, Call, getting hit, winning |
-| Chicks | the story, a delivery, lunch |
+| Gulls | far off now and then; stealing, Call, getting hit, a delivery |
 | Wings, steps, landing, splash | moving; someone in the sea |
 | Eating, burp | a snack; a full belly |
-| Whistle | the lifeguards get angrier; the day is lost |
+| Whistle | someone calls a lifeguard; the lifeguards get angrier |
 | Whoosh, slap, thud | a throw, a hit, someone falling |
 | Squish | a dropping lands |
-| Gasp | someone notices you or leaves their things |
-| Cloth and rope | pulling at a present |
-| Rope creak | the gang lifts the cooler; the cage door |
+| Gasp | someone notices you, yawns, runs or is out of breath |
+| Laugh | they saw that trick coming |
+| Cloth and rope | pulling at something; trying something on |
+| Rope creak | the cage door |
 
 `node tools/sound.mjs .` checks sound in the built game and saves a recording of it.

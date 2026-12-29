@@ -1,9 +1,10 @@
 import { HPose } from './HumanRig.ts';
 const TAU = Math.PI * 2, REST = new HPose();
 export const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const sm = (a: number, b: number, x: number) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const { sin, cos, PI } = Math;
-export type Act = 'stand' | 'hips' | 'walk' | 'run' | 'throw' | 'whistle' | 'slip' | 'wipe' | 'fist' | 'grab' | 'panic' | 'lie' | 'sit' | 'lounge' | 'hold' | 'gasp' | 'search' | 'duck' | 'perch' | 'swat' | 'carry' | 'warm' | 'brace';
+export type Act = 'stand' | 'hips' | 'walk' | 'run' | 'throw' | 'whistle' | 'slip' | 'wipe' | 'fist' | 'grab' | 'panic' | 'lie' | 'sit' | 'lounge' | 'hold' | 'gasp' | 'search' | 'duck' | 'perch' | 'swat' | 'carry' | 'warm' | 'brace' | 'wary' | 'doze' | 'yawn' | 'holdhat' | 'puff' | 'cower';
 /** Fills p with the pose for an act. t: seconds in the act, g: gait phase, v: speed. */
 export function strike(p: HPose, act: Act, t: number, g: number, v: number, seed: number) {
   Object.assign(p, REST); const br = sin(t * 1.8 + seed), sway = sin(t * 0.8 + seed * 2);
@@ -52,7 +53,14 @@ export function strike(p: HPose, act: Act, t: number, g: number, v: number, seed
     case 'duck': { const k = sm(0, 0.1, t); p.raiseL = p.raiseR = 0.4 + 1.9 * k; p.swingL = p.swingR = 0.35 * k; p.elbowL = p.elbowR = 1.9 * k; p.turnL = p.turnR = -1.1 * k; p.spine = 0.45 * k; p.pitch = 0.15 * k; p.y = -0.2 * k; p.head = 0.35 * k; p.lid = 0.2; p.scowl = 0.8; p.footLx = 0.06; p.footRx = -0.06; break; }
     case 'gasp': { const k = sm(0, 0.12, t); p.raiseL = p.raiseR = 0.3 + 0.35 * k; p.swingL = p.swingR = 0.75 * k; p.elbowL = p.elbowR = 2.0 * k; p.turnL = p.turnR = 0.5; p.mouth = k; p.brow = k; p.scowl = -0.7; p.lid = -0.8; p.spine = -0.12 * k; break; }
     case 'lie': { p.ik = 0; p.y = -0.72; p.pitch = -PI / 2 + 0.03; p.spine = 0.12; p.head = 0.32; p.legL = 0.02; p.legR = 0.75 + sin(t * 0.7) * 0.03; p.kneeR = 1.35 + sin(t * 0.7) * 0.03; p.ankleL = -0.5; p.outL = 0.1; p.raiseL = 0.55; p.raiseR = 0.5; p.swingL = p.swingR = 0.12; p.elbowL = 1.5; p.elbowR = 1.65; p.turnL = p.turnR = 1.15; p.lid = 0.25; p.chest += br * 0.02; p.mouth = 0.05 + 0.05 * sm(0.2, 1, br); break; }
-    case 'sit': { p.ik = 0; p.y = -0.72; p.pitch = -0.28; p.spine = 0.18; p.legL = 1.62; p.kneeL = 0.84; p.legR = 1.38; p.kneeR = 0.36; p.outL = p.outR = 0.14; p.ankleL = -0.2; p.ankleR = -0.1; p.raiseL = 0.28; p.swingL = -0.62; p.elbowL = 0.12; p.wristL = -0.8; p.raiseR = 0.22; p.swingR = 0.75; p.elbowR = 1.5; p.turnR = 0.4; p.headYaw = sin(t * 0.45 + seed) * 0.4; p.head = 0.05; break; }
+    case 'sit': case 'wary': case 'doze': case 'yawn': { p.ik = 0; p.y = -0.72; p.pitch = -0.28; p.spine = 0.18; p.legL = 1.62; p.kneeL = 0.84; p.legR = 1.38; p.kneeR = 0.36; p.outL = p.outR = 0.14; p.ankleL = -0.2; p.ankleR = -0.1; p.raiseL = 0.28; p.swingL = -0.62; p.elbowL = 0.12; p.wristL = -0.8; p.raiseR = 0.22; p.swingR = 0.75; p.elbowR = 1.5; p.turnR = 0.4; p.headYaw = sin(t * 0.45 + seed) * 0.4; p.head = 0.05;
+      if (act === 'wary') { p.pitch = -0.12; p.headYaw = 0; p.twist = 0; p.brow = 0.5; p.lid = -0.65; p.head = -0.05; }
+      if (act === 'doze') { p.spine = 0.42 + br * 0.03; p.head = 0.62 + br * 0.05; p.headRoll = 0.22; p.headYaw = 0.1; p.lid = 1; p.mouth = 0.14 + br * 0.06; p.swingR = 0.5; p.elbowR = 1.1; }
+      if (act === 'yawn') { const k = sm(0.1, 0.7, t) * (1 - sm(1.8, 2.3, t)); p.mouth = k; p.lid = lerp(-0.4, 0.95, k); p.head = -0.3 * k; p.spine = 0.18 - 0.25 * k; p.raiseL = lerp(0.28, 2.3, k); p.swingL = lerp(-0.62, 0.1, k); p.elbowL = lerp(0.12, 0.9, k); p.wristL = -0.8 * (1 - k); p.headYaw = 0; }
+      break; }
+    case 'holdhat': { p.x = sway * 0.018; p.roll = -sway * 0.025; p.y = -0.02; p.footLz = 0.06; p.footRz = -0.06; p.raiseL = 2.4; p.swingL = 0.2; p.elbowL = 1.25; p.turnL = -1.2; p.raiseR = 0.45; p.swingR = 0.25 + 0.15 * sin(t * 2.6); p.elbowR = 1.7; p.turnR = 0.5; p.scowl = 0.7; p.brow = 0.2; p.headYaw = sin(t * 1.1) * 0.5; break; }
+    case 'puff': { const w = sin(t * 7); p.pitch = 0.42; p.spine = 0.5 + w * 0.05; p.chest = w * 0.05; p.y = -0.1; p.swingL = p.swingR = 0.72; p.raiseL = p.raiseR = 0.22; p.elbowL = p.elbowR = 0.3; p.head = 0.1 + w * 0.05; p.mouth = 0.45 + w * 0.2; p.lid = 0.3; p.footLx = 0.06; p.footRx = -0.06; break; }
+    case 'cower': { const s = sin(t * 26) * 0.012; p.y = -0.4; p.x = s; p.pitch = 0.35; p.spine = 0.65; p.head = 0.45; p.raiseL = p.raiseR = 2.2; p.swingL = p.swingR = 0.35; p.elbowL = p.elbowR = 1.9; p.turnL = p.turnR = -1.0; p.lid = 0.8; p.brow = 0.8; p.scowl = -0.5; p.footLz = 0.1; p.footRz = -0.12; break; }
     case 'warm': { // by the fire, knees up, hands held out to it
       const rub = sm(0.55, 0.8, sin(t * 0.45 + seed * 3)); p.ik = 0; p.y = -0.72; p.pitch = -0.05; p.spine = 0.34 + br * 0.01; p.legL = 1.72; p.kneeL = 1.25; p.legR = 1.62; p.kneeR = 1.05; p.outL = p.outR = 0.2; p.ankleL = p.ankleR = -0.15; p.raiseL = p.raiseR = 0.3 - rub * 0.12; p.swingL = 1.22 - rub * 0.25; p.swingR = 1.28 - rub * 0.25; p.elbowL = 0.45 + rub * 0.75; p.elbowR = 0.4 + rub * 0.8 + rub * sin(t * 14) * 0.08; p.turnL = p.turnR = 0.15 + rub * 0.3; p.wristL = p.wristR = -0.35 * (1 - rub); p.head = -0.05; p.headYaw = sin(t * 0.4 + seed) * 0.22; break; }
     case 'brace': { // leaning into the storm, one arm in front of the face, the other hugging himself

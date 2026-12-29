@@ -129,6 +129,32 @@ function cagedoor(): Mesh {
   m.add(sculpt((x, y, z) => box([x, y, z], [W - 0.06, 0.52, 0.045], [0.05, 0.06, 0.018], 0.014), [W - 0.14, 0.43, 0.01], [W + 0.02, 0.61, 0.09], 0.014, () => ({ c: BUTTER, m: [0.25, 0, 0, 0] }))); return m;
 }
 
-const raw: Record<string, () => Mesh> = { chips, icecream, hotdog, donut, melon, sunglasses, phone, camera, wallet, hat, radio, flipflop, ball, ring, dropping, splat, nest, chick, bigcooler, cage, cagedoor };
+/** Rosa's straw sun hat, full size: the very same one sits on her head, in your beak and on yours */
+function sunhat(): Mesh {
+  const prof: [number, number][] = [[0.001, 0.142], [0.05, 0.14], [0.095, 0.122], [0.124, 0.075], [0.132, 0.03], [0.136, 0.018], [0.137, -0.002], [0.152, -0.012], [0.19, -0.02], [0.235, -0.028], [0.275, -0.04], [0.283, -0.046], [0.276, -0.05]], K = 1.32;
+  return sheet(44, 12, (u, v) => { const a = u * TAU, q = prof[Math.round(v * 12)], wv = smooth(0.14, 0.28, q[0]) * 0.016 * Math.sin(a * 3 + 1); return { p: [Math.cos(a) * q[0] * K, (q[1] + wv + Math.sin(a) * 0.05 * q[0] / 0.2) * K, Math.sin(a) * q[0] * 1.06 * K], c: v > 0.3 && v < 0.55 ? CORAL : mul(hex('#E9C987'), 0.9 + 0.12 * Math.sin(q[0] * 260)), uv: [u * 3, v], m: [0.9, 0.75, 0, 0.35] as M4 }; }).flip();
+}
+/** chunky wooden beads and one big scallop shell; the origin is the breastbone */
+function necklace(): Mesh {
+  const m = new Mesh(), loop = curve([[0.058, 0.262, -0.052], [0.098, 0.216, 0.02], [0.082, 0.135, 0.125], [0.0, 0.055, 0.168], [-0.082, 0.135, 0.125], [-0.098, 0.216, 0.02], [-0.058, 0.262, -0.052], [0, 0.272, -0.07], [0.058, 0.262, -0.052]], 66), at: V3[] = []; let run = 0, last = loop[0];
+  m.add(tube(loop, () => 0.004, 5, () => ({ c: mul(CREAM, 0.7), m: [0.8, 0, 0, 0] as M4 }), [0, 1, 0.3], false));
+  for (const p of loop) { run += Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]); last = p; if (run > 0.036) { run = 0; at.push(p); } }
+  at.forEach((p, i) => { const r = 0.0165 + (p[2] > 0.08 ? 0.004 : 0), c = [TEAL, CREAM, CORAL, CREAM][i % 4]; if (Math.hypot(p[0], p[1] - 0.055) < 0.03) return; m.add(sheet(9, 6, (u, v) => { const a = u * TAU, b = v * Math.PI; return { p: [p[0] + Math.sin(b) * Math.cos(a) * r, p[1] + Math.cos(b) * r, p[2] + Math.sin(b) * Math.sin(a) * r], c: mul(c, 0.8 + 0.2 * Math.cos(b)), m: [0.3, 0, 0, 0] as M4 }; }).flip()); });
+  // the shell: ribs fanning out from the hinge, a little domed
+  for (const side of [1, -1]) m.add(sheet(34, 9, (u, v) => { const a = (u - 0.5) * 2.5, rib = Math.abs(Math.sin(u * Math.PI * 7)), r = v * (0.074 + 0.007 * rib), dome = side > 0 ? 0.024 * Math.sin(Math.min(1, v * 1.05) * Math.PI * 0.86) + 0.004 * rib * v : 0; return { p: [Math.sin(a) * r, 0.05 - Math.cos(a) * r, 0.178 + dome], c: mix3(mix3(hex('#FF8F78'), hex('#FFE3CC'), rib), hex('#FFF3E4'), v * 0.35), m: [0.35, 0, 0, 0.1] as M4 }; }));
+  return m;
+}
+/** a stuffed canvas beach bag: rope handles, a rolled towel and a sun lotion bottle sticking out */
+function beachbag(): Mesh {
+  const m = new Mesh(), W = 0.2, D0 = 0.115, H = 0.29, bul = (v: number) => 1 + 0.12 * Math.sin(v * Math.PI) + 0.06 * v;
+  const wall = (k: number) => (u: number, v: number) => { const a = u * TAU, c = Math.cos(a), s = Math.sin(a), e = 0.62, q = bul(v) * k, dent = 0.007 * Math.sin(a * 5 + v * 7) * v; return { p: [Math.sign(c) * Math.pow(Math.abs(c), e) * (W * q + dent), 0.012 + v * H + 0.012 * v * Math.cos(a * 2), Math.sign(s) * Math.pow(Math.abs(s), e) * (D0 * q + dent)] as V3, c: v < 0.17 ? CORAL : Math.floor(u * 22 + 0.25) % 2 ? mul(TEAL, 0.95) : CREAM, uv: [u * 3, v] as [number, number], m: [0.92, 0.2, 0, 0.4] as M4 }; };
+  m.add(sheet(88, 14, wall(1)).flip()); m.add(sheet(44, 6, (u, v) => { const q = wall(0.95)(u, 0.45 + v * 0.55); return { ...q, c: mul(q.c, 0.45) }; }));
+  m.add(sheet(44, 3, (u, v) => { const q = wall(1)(u, 0), k = 1 - v; return { ...q, p: [q.p[0] * k, 0.012 - 0.008 * v, q.p[2] * k] as V3, c: mul(CORAL, 0.7) }; }));
+  for (const z of [1, -1]) m.add(tube(curve([[-0.1, 0.225, z * 0.137], [-0.1, 0.33, z * 0.125], [-0.075, 0.44, z * 0.07], [0, 0.475, z * 0.05], [0.075, 0.44, z * 0.07], [0.1, 0.33, z * 0.125], [0.1, 0.225, z * 0.137]], 26), () => 0.0115, 7, (t) => ({ c: mul(hex('#D9B277'), 0.85 + 0.2 * Math.sin(t * 90)), m: [0.9, 0, 0, 0.2] as M4 }), [0, 0, 1]));
+  m.add(tube([[-0.13, 0.27, 0.02], [0.02, 0.325, 0.02], [0.13, 0.33, 0.02]], () => 0.06, 18, (t) => ({ c: Math.floor(t * 9) % 3 ? BUTTER : CREAM, m: [0.95, 0.3, 0, 0.3] as M4 }), [0, 1, 0]));
+  m.add(lathe([[0.001, 0.4], [0.017, 0.4], [0.02, 0.375], [0.021, 0.355], [0.032, 0.345], [0.034, 0.3], [0.034, 0.22]], 16, (v) => (v < 0.45 ? CORAL : hex('#FFFDF4')), [0.3, 0, 0, 0]));
+  return m;
+}
+const raw: Record<string, () => Mesh> = { sunhat, necklace, beachbag, chips, icecream, hotdog, donut, melon, sunglasses, phone, camera, wallet, hat, radio, flipflop, ball, ring, dropping, splat, nest, chick, bigcooler, cage, cagedoor };
 const BUDGET: Record<string, number> = { icecream: 800, hotdog: 1000, donut: 1500, melon: 900, sunglasses: 900, phone: 600, camera: 800, wallet: 500, hat: 700, radio: 900, flipflop: 500, dropping: 260, splat: 420, chick: 1500, nest: 4400, bigcooler: 3600 };
 export const ITEMS: Record<string, () => Mesh> = Object.fromEntries(Object.entries(raw).map(([n, f]) => [n, () => (BUDGET[n] ? simplify(f(), BUDGET[n]) : f())]));
