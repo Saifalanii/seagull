@@ -8,6 +8,7 @@
     "dev": "npm run forge && vite --host",
     "dev:only": "vite --host",
     "build": "npm run forge && tsc --noEmit && vite build",
+    "site": "npm run build && rm -rf docs && cp -r dist docs && touch docs/.nojekyll",
     "preview": "vite preview --host",
     "check": "tsc --noEmit"
   },

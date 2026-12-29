@@ -1,0 +1,15 @@
+{
+  "name": "Beach Bandit",
+  "short_name": "Beach Bandit",
+  "description": "A thieving seagull, a hungry nest and one giant cooler.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#58B4E5",
+  "theme_color": "#58B4E5",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
