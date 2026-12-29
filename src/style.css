@@ -43,6 +43,8 @@ button { font: inherit; border: 0; padding: 0; } [hidden] { display: none !impor
 
 #fade { position: absolute; inset: 0; background: #14202f; opacity: 0; pointer-events: none; } #fade.go { animation: fd .9s ease-out; } @keyframes fd { 0%, 35% { opacity: 1; } to { opacity: 0; } } #call.help { animation: ready .4s infinite alternate; box-shadow: 0 0 0 5px var(--butter); }
 
+.grow { display: flex; align-items: flex-end; justify-content: center; gap: 7px; height: 36px; margin: 2px 0 8px; } .grow svg { flex: none; fill: rgba(35,50,74,.2); } .grow .on { fill: var(--teal); } .grow .new { animation: grown .7s .5s backwards cubic-bezier(.3,1.7,.5,1); } @keyframes grown { from { transform: scale(0) rotate(-40deg); } }
+
 /* cards */
 .card { background: var(--cream); border-radius: 24px; padding: 18px 20px; } .card button, #close { display: block; width: 100%; padding: 13px; border-radius: 16px; background: var(--coral); box-shadow: 0 5px 0 #c9452f; color: #3b0f08; font-weight: 900; font-size: 19px; } .card button:active, #close:active { transform: translateY(4px); box-shadow: 0 1px 0 #c9452f; }
 #title .card { position: absolute; right: calc(24px + var(--sr)); top: 50%; transform: translateY(-50%); width: min(47cqw, 372px); }

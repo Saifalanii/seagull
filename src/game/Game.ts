@@ -18,12 +18,14 @@ export const isLoot = (k: string): k is Loot => (LOOT as readonly string[]).incl
 interface Spot { x: number; z: number; pick: Kind[]; owner?: Cast; held?: boolean; heat: number; wait: number; n: number }
 interface Item { kind: Kind; spot: Spot | null; pos: THREE.Vector3; vel: THREE.Vector3; loose: boolean; life: number; mesh: THREE.Mesh; bob: number; grace: number; /** shaken while you pull at it */ pull: number; /** its angry owner took it along */ by?: Folk }
 interface Shot { kind: 'flipflop' | 'ball' | 'ring'; pos: THREE.Vector3; vel: THREE.Vector3; mesh: THREE.Mesh; live: boolean; life: number; spin: THREE.Vector3 }
-interface Folk { who: Cast; p: Person; home: { x: number; z: number; yaw: number; act: Act }; sus: number; swat: number; /** wash: off to the sea to rinse. chase: after you. lost: looking for you. flee: running from gulls. swim: gone for a dip. scold: telling a lifeguard off. */ mood: 'calm' | 'watch' | 'cross' | 'wipe' | 'down' | 'back' | 'wash' | 'chase' | 'lost' | 'flee' | 'swim' | 'scold' | 'hunt'; /** droppings taken today, fading; and how red they are */ mad: number; madT: number; red: number; /** seconds until the next swim */ next: number; wet: number; t: number; run: { x: number; z: number } }
+interface Folk { who: Cast; p: Person; home: { x: number; z: number; yaw: number; act: Act }; sus: number; swat: number; /** wash: off to the sea to rinse. chase: after you. lost: looking for you. flee: running from gulls. swim: gone for a dip. scold: telling a lifeguard off. */ mood: 'calm' | 'watch' | 'cross' | 'wipe' | 'down' | 'back' | 'wash' | 'chase' | 'lost' | 'flee' | 'swim' | 'scold' | 'hunt'; /** droppings taken today, fading; and how red they are */ /** who she is telling off */ by?: Watch; mad: number; madT: number; red: number; /** seconds until the next swim */ next: number; wet: number; t: number; run: { x: number; z: number } }
 export type GuardState = 'patrol' | 'chase' | 'throw' | 'grab' | 'slip' | 'whistle' | 'fist' | 'dazed' | 'swarmed' | 'carry';
 /** One lifeguard: where they are, what mood they are in and how long until the next throw. */
-export interface Watch { p: Person; home: { x: number; z: number }; state: GuardState; t: number; released: boolean; cool: number; sees: number; wary: number; goal: { x: number; z: number }; goalT: number; /** seconds of running because somebody called */ rush: number }
+export interface Watch { p: Person; home: { x: number; z: number }; state: GuardState; t: number; released: boolean; cool: number; sees: number; wary: number; goal: { x: number; z: number }; goalT: number; /** seconds of running because somebody called */ rush: number; /** Lena, on the way to her */ to: Folk | null; /** seconds of being chased off by her */ told: number }
 export type GameEvent = { type: 'eat' | 'steal' | 'full' | 'splat' | 'chain' | 'hit' | 'miss' | 'anger' | 'drop' | 'empty' | 'end' | 'needair' | 'windup' | 'burst' | 'duck' | 'bank' | 'join' | 'ready' | 'call' | 'nogang' | 'heave' | 'slipback' | 'win' | 'noticed' | 'hands' | 'return' | 'feast' | 'swat' | 'away' | 'tug' | 'zzz' | 'splash' | 'nabbed' | 'jailed' | 'locked' | 'freed' | 'shout' | 'hunt'; at?: THREE.Vector3; text?: string; n?: number };
 
+/** moods in which Lena can be run into */
+const UPSET = ['calm', 'watch', 'cross', 'back', 'wipe'];
 /** snacks lie about; presents belong to people and are laid out anew every day */
 const SPOTS: Omit<Spot, 'heat' | 'wait' | 'n'>[] = ([[-7.4, -1.4, 'donut', 'hotdog'], [0.4, -3.2, 'chips', 'hotdog'], [11, -0.25, 'melon', 'chips'], [13.2, -0.6, 'hotdog', 'icecream'], [5.4, 7.4, 'donut', 'chips'], [24.6, 8, 'donut', 'melon'], [-18.4, 7, 'melon', 'donut'], [-10.6, 4.2, 'chips', 'icecream'], [-32, 2.8, 'hotdog', 'chips'], [-30.6, -3, 'icecream', 'donut'], [34.6, 4, 'icecream', 'melon'], [29.6, -1.6, 'chips', 'hotdog']] as [number, number, Kind, Kind][]).map(([x, z, a, b]) => ({ x, z, pick: [a, b] }));
 /** places to sit, each with a patch of sand for a belonging beside it */
@@ -65,7 +67,7 @@ export class Game {
   constructor(body: GullBody, people: Record<Cast, HumanRig>, geo: Record<string, THREE.BufferGeometry>, mat: THREE.Material) {
     this.body = body; this.people = people; this.geo = geo; this.mat = mat;
     for (const c of CAST) this.group.add(people[c].mesh);
-    for (const [who, home, yaw] of POSTS) this.watch.push({ p: new Person(people[who], home.x, home.z, yaw, 1 + this.watch.length * 3), home, state: 'patrol', t: 0, released: false, cool: 2, sees: 0, wary: 0, goal: { ...home }, goalT: 0, rush: 0 });
+    for (const [who, home, yaw] of POSTS) this.watch.push({ p: new Person(people[who], home.x, home.z, yaw, 1 + this.watch.length * 3), home, state: 'patrol', t: 0, released: false, cool: 2, sees: 0, wary: 0, goal: { ...home }, goalT: 0, rush: 0, to: null, told: 0 });
     BATHERS.forEach((who, i) => { const q = SEATS[i], p = new Person(people[who], q.x, q.z, q.yaw, i * 2.3); p.do(SEATED[who]); this.folk.push({ who, p, home: { ...q, act: SEATED[who] }, mood: 'calm', sus: 0, swat: 0, t: 0, run: { x: 0, z: 0 }, next: 15, wet: 0, mad: 0, madT: 0, red: 0 }); const m = this.mesh('flipflop'); m.visible = false; this.paddles.push(m); });
     this.cooler.mesh = this.mesh('bigcooler'); this.cooler.pos.set(2.7, ground(2.7, 3.5), 3.5); this.cooler.yaw = 2.6; this.placeCooler(); // stands behind the bandit on the title screen
     this.cage.box = this.mesh('cage'); this.cage.door = this.mesh('cagedoor'); this.cage.box.position.set(CAGE.x, ground(CAGE.x, CAGE.z), CAGE.z); this.cage.box.add(this.cage.door); this.cage.door.position.set(-0.5, 0, 0.5);
@@ -108,7 +110,7 @@ export class Game {
   start(day = 1) {
     this.day = day; this.feast = 0; this.phase = 'play'; this.time = 0; this.lives = LIVES; this.belly = 0; this.anger = 1; this.rage = 0; this.bag.length = 0; this.cool = 3; this.sees = 0; this.quiet = 0; this.tally = { food: 0, loot: 0, splats: 0, hits: 0 }; this.safe = 0; this.beakT = 0; this.tug.it = null; this.tug.k = 0; this.mobT = 0; this.calls = 0; this.carrier = null; Object.assign(this.jail, { t: -1, in: false, out: 0, used: false }); this.body.held = null; this.won = false; this.overT = 0; this.mates.length = 0; const c = this.cooler; c.k = c.tilt = 0; c.lifting = false; c.pos.set(COOLER.x, ground(COOLER.x, COOLER.z), COOLER.z); c.yaw = 0.35; coolerDisc.r = COOLER.r; this.placeCooler(); this.beak.visible = false; this.lunch.visible = false;
     for (const i of this.items.splice(0)) this.group.remove(i.mesh); for (const s of this.shots.splice(0)) this.group.remove(s.mesh); for (const d of this.drops.splice(0)) this.group.remove(d.mesh); this.splats.length = 0; this.deal();
-    for (const w of this.watch) { w.p.lift = 0; w.p.pos.set(w.home.x, ground(w.home.x, w.home.z), w.home.z); w.p.splat = w.p.speed = 0; w.wary = w.goalT = w.rush = 0; this.set(w, 'patrol'); w.p.do('stand'); }
+    for (const w of this.watch) { w.p.lift = 0; w.p.pos.set(w.home.x, ground(w.home.x, w.home.z), w.home.z); w.p.splat = w.p.speed = 0; w.wary = w.goalT = w.rush = w.told = 0; w.to = null; this.set(w, 'patrol'); w.p.do('stand'); }
     for (const f of this.folk) { f.p.pos.set(f.home.x, ground(f.home.x, f.home.z), f.home.z); f.p.yaw = f.home.yaw; f.p.splat = 0; f.p.wade = false; f.mood = 'calm'; f.sus = f.swat = f.mad = f.red = 0; f.next = rnd(12, 20); f.p.speed = 0; f.p.do(f.home.act); }
   }
   private readonly lunch = new THREE.Mesh();
@@ -209,7 +211,12 @@ export class Game {
     J.t = -1; J.in = false; J.out = 0; J.used = true; B.held = null; B.pos.z = CAGE.z + 0.95; B.pos.y = ground(B.pos.x, B.pos.z); B.prev.copy(B.pos); this.lastPos.copy(B.pos); B.launch(); this.lives = 1; this.safe = 3.5; for (const m of this.mates) if (m.state === 'rescue' || m.state === 'caged') { m.state = 'follow'; m.t = 0; } this.onEvent({ type: 'freed', at: B.pos, text: 'me' }); if (this.ready === GANG) this.onEvent({ type: 'ready' });
   }
   /** Somebody shouts for a lifeguard: the nearest one comes running. */
-  private shout(f: Folk) { const w = this.closest(f.p.pos.x, f.p.pos.z); if (w.state === 'carry') return; w.sees = 14; w.rush = 14; w.cool = Math.max(w.cool, 2.6); this.onEvent({ type: 'shout', at: f.p.head(a), text: f.who }); }
+  private shout(f: Folk) {
+    if (f.who === 'lena') { // he runs to her and cannot stop in time
+      if (this.watch.some((q) => q.to)) return; const near = (l: Watch[]) => l.reduce<Watch | null>((m, q) => (!m || dist(q.p.pos, f.p.pos.x, f.p.pos.z) < dist(m.p.pos, f.p.pos.x, f.p.pos.z) ? q : m), null), w = near(this.watch.filter((q) => !['carry', 'slip', 'swarmed'].includes(q.state))) ?? near(this.watch.filter((q) => q.state !== 'carry')); if (!w) return;
+      w.to = f; w.rush = 30; this.onEvent({ type: 'shout', at: f.p.head(a), text: f.who }); return;
+    }
+    const w = this.closest(f.p.pos.x, f.p.pos.z); if (w.state === 'carry') return; w.sees = 14; w.rush = 14; w.cool = Math.max(w.cool, 2.6); this.onEvent({ type: 'shout', at: f.p.head(a), text: f.who }); }
   private anger3(k: number) { this.rage += k; }
   /** Hit by something, or swiped: no game over, but you drop everything you carry. */
   private hurt(dx: number, dz: number) {
@@ -242,10 +249,11 @@ export class Game {
     if (this.phase === 'over' && (this.won || this.guard.lift > 0) && w.state !== 'slip') return; if (this.phase !== 'play') { if (w.state !== 'slip') { g.stop(dt); g.do(this.phase === 'over' ? 'fist' : 'hips', 0.4); g.gaze = B.pos; if (this.phase === 'over') g.face(B.pos.x, B.pos.z, dt); } else if (w.t > 4) this.set(w, 'patrol'); return; }
     const L = this.anger - 1, speed = Math.max([1.75, 3.05, 4.1][L], (w.rush -= dt) > 0 ? 3.6 : 0) * this.pace, gap = [4.4, 2.9, 1.6][L] / this.pace; if (L === 2) w.sees = 9; const busy = this.bag.length > 0 || this.tug.k > 0; /* just flying about is no crime, unless you get in their face */ if (d < [busy ? 8 : h < 4 ? 4 : 0, busy || h < 4 ? 9 : 0, 200][L]) { if (w.sees <= 0) w.cool = Math.max(w.cool, 2.6); w.sees = Math.max(w.sees, 2.5); }
     if (this.jail.in) w.sees = 0; // you are where they want you
-    g.gaze = w.sees > 0 || d < 9 ? B.pos : null;
+    if (w.to && (w.rush <= 0 || !UPSET.includes(w.to.mood))) w.to = null; w.told -= dt; if (w.told > 0) w.sees = 0;
+    g.gaze = w.to ? w.to.p.pos : w.told > 0 ? null : w.sees > 0 || d < 9 ? B.pos : null;
     switch (w.state) {
       case 'whistle': g.stop(dt); g.face(B.pos.x, B.pos.z, dt); if (w.t > 1.05) this.set(w, 'chase'); break;
-      case 'slip': g.speed = 0; if (w.t > 4) { this.set(w, 'chase'); w.sees = 8; w.cool = 1; w.wary = 4.5; } break;
+      case 'slip': g.speed = 0; if (w.told > 0) { if (w.t > 2.4) this.set(w, 'patrol'); } else if (w.t > 4) { this.set(w, 'chase'); w.sees = 8; w.cool = 1; w.wary = 4.5; } break;
       case 'swarmed': { g.do('panic', 0.15); const q = w.t * 2.3; g.goTo(g.pos.x + Math.sin(q) * 2, g.pos.z + Math.cos(q) * 2, 1.1, dt); if (w.t > this.swarmFor) { const got = this.calls > 1 && !this.carrier && !this.caged && this.jail.t < 0 && Math.random() < 0.45 ? this.mates.find((m) => m.state === 'scatter' || m.state === 'swarm') : null; if (got) { got.state = 'held'; got.t = 0; this.set(w, 'carry'); this.carrier = w; g.redo('grab', 0.1); this.onEvent({ type: 'nabbed', at: g.pos }); } else { this.set(w, 'chase'); w.cool = 1.2; } } break; }
       case 'carry': { // off to the cage; make them drop it on the way
         if (w.t < 0.5) { g.stop(dt); break; } g.gaze = null; g.do('carry', 0.25); if (g.goTo(CAGE.x, CAGE.z + 1.1, 2.3, dt, 0.35) > 0.45 && w.t < 45) break;
@@ -256,19 +264,21 @@ export class Game {
       case 'throw': g.stop(dt); if (w.t < 0.55) g.face(B.pos.x, B.pos.z, dt, 8); if (!w.released && w.t > 0.62) { w.released = true; this.throwAt(w, L); } if (w.t > 1.25) { this.set(w, 'chase'); w.cool = gap * rnd(0.85, 1.25); } break;
       case 'patrol': case 'chase': {
         if (this.lesson) { if (dist(g.pos, w.home.x, w.home.z) > 0.6) { g.goTo(w.home.x, w.home.z, speed, dt); g.do('walk'); } else { g.stop(dt); g.do('search', 0.3); } break; }
+        if (w.to) { g.goTo(w.to.p.pos.x, w.to.p.pos.z, 5, dt, 0.2); g.do('run'); break; }
+        if (w.told > 0) { if (dist(g.pos, w.goal.x, w.goal.z) > 1) { g.goTo(w.goal.x, w.goal.z, 2, dt); g.do('walk'); } else { g.stop(dt); g.do('panic', 0.3); } break; }
         if (w.sees <= 0) { // wander, but keep drifting back to whatever you rob most
           w.goalT -= dt; if (w.goalT <= 0 || dist(g.pos, w.goal.x, w.goal.z) < 1.2) { if (w.goalT <= 0) { let best = -1; for (const s of this.spots) { const k = s.heat * 1.4 + Math.random() - dist(g.pos, s.x, s.z) * 0.02 - ((s.x > HALF) === (w === this.watch[1]) || this.watch.length < 2 ? 0 : 3); if (k > best) { best = k; w.goal = { x: s.x + rnd(-0.8, 0.8), z: s.z + 1.1 }; } } w.goalT = rnd(6, 10); } g.stop(dt); g.do('search', 0.3); } else { g.goTo(w.goal.x, w.goal.z, speed * 0.85, dt); g.do(speed > 2.4 ? 'run' : 'walk'); }
           break;
         }
         const grounded = h < 0.9; if (grounded && d < 1.35 && w.cool < 1.2) { this.set(w, 'grab'); g.redo('grab'); break; }
-        // with Lena in between they run to grab you instead of throwing, and that is their mistake
-        const lena = this.person('lena')!, trap = ['calm', 'watch', 'cross', 'back'].includes(lena.mood) && dist(lena.p.pos, B.pos.x, B.pos.z) < 5 && h < 5;
-        if (!trap && w.cool <= 0 && d < 13 && d > 1.8) { if (h > 7.2) { this.set(w, 'fist'); g.redo('fist', 0.2); w.cool = 2; } else { this.set(w, 'throw'); g.redo('throw', 0.12); this.onEvent({ type: 'windup', at: g.pos }); for (const o of this.watch) if (o !== w) o.cool = Math.max(o.cool, 0.9); /* never two at once */ } break; }
-        const stand = grounded || trap ? 0.7 : 4.2; if (!grounded && !trap && d < 2.6 && w.cool < 0.8) { const q = d > 0.3 ? Math.atan2(g.pos.x - B.pos.x, g.pos.z - B.pos.z) : g.yaw; g.goTo(g.pos.x + Math.sin(q) * 3, g.pos.z + Math.cos(q) * 3, speed, dt); g.do(g.speed > 2.3 ? 'run' : 'walk'); /* right overhead: step out for a clear throw */ } else if (d > stand) { g.goTo(B.pos.x, B.pos.z, speed, dt, 0.4); g.do(g.speed > 2.3 ? 'run' : 'walk'); } else { g.stop(dt); g.face(B.pos.x, B.pos.z, dt); g.do('fist', 0.25); }
+        if (w.cool <= 0 && d < 13 && d > 1.8) { if (h > 7.2) { this.set(w, 'fist'); g.redo('fist', 0.2); w.cool = 2; } else { this.set(w, 'throw'); g.redo('throw', 0.12); this.onEvent({ type: 'windup', at: g.pos }); for (const o of this.watch) if (o !== w) o.cool = Math.max(o.cool, 0.9); /* never two at once */ } break; }
+        const stand = grounded ? 0.7 : 4.2; if (!grounded && d < 2.6 && w.cool < 0.8) { const q = d > 0.3 ? Math.atan2(g.pos.x - B.pos.x, g.pos.z - B.pos.z) : g.yaw; g.goTo(g.pos.x + Math.sin(q) * 3, g.pos.z + Math.cos(q) * 3, speed, dt); g.do(g.speed > 2.3 ? 'run' : 'walk'); /* right overhead: step out for a clear throw */ } else if (d > stand) { g.goTo(B.pos.x, B.pos.z, speed, dt, 0.4); g.do(g.speed > 2.3 ? 'run' : 'walk'); } else { g.stop(dt); g.face(B.pos.x, B.pos.z, dt); g.do('fist', 0.25); }
       }
     }
     // Lena will not move for anyone: run into her and both of you go down
-    if (g.speed > 0.8 && w.sees > 0 && (w.state === 'chase' || w.state === 'patrol' || w.state === 'carry')) for (const f of this.folk) if (f.who === 'lena' && ['calm', 'watch', 'cross', 'back'].includes(f.mood) && dist(f.p.pos, g.pos.x, g.pos.z) < 0.95) { this.set(w, 'slip'); g.redo('slip', 0.08); g.speed = 0; f.mood = 'down'; f.t = f.swat = 0; f.p.speed = 0; f.p.redo('slip', 0.08); this.onEvent({ type: 'chain', at: f.p.pos }); this.onEvent({ type: 'away', at: f.p.pos, text: f.who }); }
+    if (g.speed > 0.8 && (w.sees > 0 || w.to) && (w.state === 'chase' || w.state === 'patrol' || w.state === 'carry')) for (const f of this.folk) if (f.who === 'lena' && UPSET.includes(f.mood) && dist(f.p.pos, g.pos.x, g.pos.z) < 0.95) { // then she marches him off, well away from her things
+      { const q = f.home, r = dist(w.home as THREE.Vector3, q.x, q.z), s = r > 9 ? 13 / r : 0; w.goal = s ? { x: q.x + (w.home.x - q.x) * s, z: q.z + (w.home.z - q.z) * s } : { x: q.x + (q.x > 0 ? -13 : 13), z: 5 }; w.goalT = 6; w.to = null; w.rush = 0; w.told = 13; f.by = w; }
+      this.set(w, 'slip'); g.redo('slip', 0.08); g.speed = 0; f.mood = 'down'; f.t = f.swat = 0; f.p.speed = 0; f.p.redo('slip', 0.08); this.onEvent({ type: 'chain', at: f.p.pos }); this.onEvent({ type: 'away', at: f.p.pos, text: f.who }); }
   }
   private throwAt(w: Watch, L: number) {
     const g = w.p, B = this.body, kind = L === 2 && Math.random() < 0.45 ? 'ring' : Math.random() < 0.6 ? 'flipflop' : 'ball', from = a.set(g.pos.x + Math.sin(g.yaw) * 0.45, g.pos.y + 1.75, g.pos.z + Math.cos(g.yaw) * 0.45), v = { flipflop: 10.5, ball: 8.2, ring: 9 }[kind];
@@ -307,7 +317,7 @@ export class Game {
     switch (f.mood) {
       case 'calm': { p.stop(dt); if (f.who === 'finn' && !this.lesson && this.phase === 'play' && (f.next -= dt) < 0) { f.mood = 'swim'; f.t = f.wet = f.sus = 0; this.onEvent({ type: 'away', at: p.head(a), text: f.who }); break; } // come close and they shoo you off: quickly from the front, slowly from behind or when dozing
         const d = dist(p.pos, B.pos.x, B.pos.z), h = B.pos.y - p.pos.y, e = Math.atan2(B.pos.x - p.pos.x, B.pos.z - p.pos.z) - p.yaw, front = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) < 1.3, on = this.phase === 'play' && !this.lesson && B.tumble <= 0;
-        const k = !on ? 0 : f.home.act === 'lie' ? /* dozing: only noise wakes him */ (d < 3.4 && h < 1.7 ? (B.mode === 'air' ? 0.45 : B.speed > 1.75 ? 1.5 : d < 0.6 ? 0.5 : 0) : 0) : d < 2.1 && h < 1.6 ? (front ? (f.who === 'rosa' ? 1.3 /* busy with her snack */ : 2.4) : 0.25) : front && d < 3.6 && h < 0.9 ? 0.9 : 0; f.sus = Math.max(0, f.sus + (k ? dt * k : -dt * 0.7)); if (f.home.act === 'lie' && f.t > 2.2 && d < 12 && !f.sus && on) { f.t = 0; this.onEvent({ type: 'zzz', at: p.head(a) }); } if (f.sus > 0.8) { f.mood = 'watch'; f.t = f.sus = 0; f.swat = 0; p.do('gasp', 0.2); p.head(a); this.onEvent({ type: 'noticed', at: a, text: f.who }); if (f.who === 'lena') this.shout(f); } break; }
+        const k = !on ? 0 : f.who === 'lena' ? (d < 3.2 && h < 3 ? 1.8 /* touchy */ : 0) : f.home.act === 'lie' ? /* dozing: only noise wakes him */ (d < 3.4 && h < 1.7 ? (B.mode === 'air' ? 0.45 : B.speed > 1.75 ? 1.5 : d < 0.6 ? 0.5 : 0) : 0) : d < 2.1 && h < 1.6 ? (front ? (f.who === 'rosa' ? 1.3 /* busy with her snack */ : 2.4) : 0.25) : front && d < 3.6 && h < 0.9 ? 0.9 : 0; f.sus = Math.max(0, f.sus + (k ? dt * k : -dt * 0.7)); if (f.home.act === 'lie' && f.t > 2.2 && d < 12 && !f.sus && on) { f.t = 0; this.onEvent({ type: 'zzz', at: p.head(a) }); } if (f.sus > 0.8) { f.mood = 'watch'; f.t = f.sus = 0; f.swat = 0; p.do('gasp', 0.2); p.head(a); this.onEvent({ type: 'noticed', at: a, text: f.who }); if (f.who === 'lena') this.shout(f); } break; }
       case 'watch': { const d = dist(p.pos, B.pos.x, B.pos.z), h = B.pos.y - p.pos.y, from = dist(p.pos, f.home.x, f.home.z);
         if (this.swat(f, d, h, dt)) { /* busy */ }
         else if (f.t > 0.4 && d < 3.4 && h < 1.7 && from < 2.2 && this.phase === 'play') { p.goTo(B.pos.x, B.pos.z, 2, dt, 0.8); p.do('walk'); } else { p.stop(dt); p.face(B.pos.x, B.pos.z, dt); if (f.t > 0.4) p.do('hips', 0.25); }
@@ -323,10 +333,10 @@ export class Game {
         const run = f.mood === 'wash'; if (f.t < 0.5 && run) break; const x = cl(p.pos.x * 0.96, -34, 34), z = shoreZ(x) - 6; p.wade = true; p.gaze = null;
         if (!f.wet) { p.do(run ? 'panic' : p.speed > 2 ? 'run' : 'walk', 0.2); if (p.goTo(x, z, run ? 3.6 : 2.5, dt, 0.5) < 0.6 || f.t > 22) { f.wet = 0.01; this.onEvent({ type: 'splash', at: p.pos }); } }
         else { const was = f.wet; f.wet += dt; p.stop(dt); p.do(run ? 'wipe' : 'stand', 0.3); if (Math.floor(f.wet / 1.3) !== Math.floor(was / 1.3)) this.onEvent({ type: 'splash', at: p.pos }); if (f.wet > 2) p.splat = p.splatHold = 0; if (f.wet > (run ? 6 : 8)) { f.mood = 'back'; f.t = 0; f.next = rnd(24, 34); } } break; }
-      case 'scold': { const d = p.goTo(g.pos.x, g.pos.z, 1.6, dt, 1.3); p.do(d > 1.6 ? 'walk' : 'fist', 0.25); if (d < 1.6) p.face(g.pos.x, g.pos.z, dt); p.gaze = g.pos; if (f.t > 5) { f.mood = 'back'; f.t = 0; } break; }
-      case 'down': p.speed = 0; if (f.t > 4) { f.mood = 'scold'; f.t = 0; p.splat = 0; } break;
+      case 'scold': { const q = f.by?.p.pos ?? g.pos, d = p.goTo(q.x, q.z, 2.2, dt, 1.1); p.do(d > 1.5 ? 'walk' : 'fist', 0.25); if (d < 1.5) p.face(q.x, q.z, dt); p.gaze = q; if (f.t > 9.5) { f.mood = 'back'; f.t = 0; } break; }
+      case 'down': p.speed = 0; if (f.t > 2.6) { f.mood = 'scold'; f.t = 0; p.splat = 0; } break;
       case 'wipe': p.stop(dt); p.do('wipe', 0.25); if (f.t > 1.6) { p.splat = 0; f.mood = 'cross'; f.t = 0;
-        if (f.mad === 2) { this.anger3(0.12); this.shout(f); }
+        if (f.who === 'lena' && f.mad < 3) this.shout(f); else if (f.mad === 2) { this.anger3(0.12); this.shout(f); }
         else if (f.mad >= 3) { f.mood = 'hunt'; f.sus = f.swat = 0; p.do('grab', 0.15); this.onEvent({ type: 'hunt', at: p.head(a), text: f.who }); } } break;
       case 'hunt': { // that was one too many: they take their present along and come after you
         const d = dist(p.pos, B.pos.x, B.pos.z), h = B.pos.y - p.pos.y; if (f.t < 0.6) { p.stop(dt); break; } const mine = this.items.find((q) => isLoot(q.kind) && q.spot?.owner === f.who); if (mine && !mine.by && dist(p.pos, mine.pos.x, mine.pos.z) < 3) mine.by = f;

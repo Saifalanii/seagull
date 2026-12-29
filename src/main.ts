@@ -17,10 +17,10 @@ import { FollowCamera } from './camera/FollowCamera.ts';
 import { Controls } from './input/Controls.ts';
 import { HumanRig, PEOPLE_COLOR } from './people/HumanRig.ts';
 import { CAST, type Cast } from './people/rig.ts';
-import { Game } from './game/Game.ts';
+import { BROOD, Game } from './game/Game.ts';
 import { Gang } from './game/Gang.ts';
 import { Marks } from './game/Marks.ts';
-import { Hud } from './game/Hud.ts';
+import { Hud, growth } from './game/Hud.ts';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const save = load(), test = new URLSearchParams(location.search).has('test');
@@ -78,13 +78,13 @@ async function start() {
   game.onEvent = (e) => {
     hud.event(e); sound.event(e, game); const at = e.at;
     if (e.type === 'eat') { anim.gulp(); fx.puff(at!, 3, 0.4); } if (e.type === 'steal') fx.puff(at!, 9, 0.9); if (e.type === 'locked') cam.reset(body); if (e.type === 'jailed' || e.type === 'freed') { fx.puff(at!, 10, 1.2); fx.feathers(at!, 5); } if (e.type === 'nabbed') fx.feathers(at!, 8); if (e.type === 'tug') { if (e.text !== 'gang') anim.play('peck'); fx.puff(at!, 2, 0.4); } if (e.type === 'splash') fx.splash(at!, 26); if (e.type === 'bank') { learn('bank'); save.story = true; store(save); gang.fed(); fx.feathers(at!, 4); } if (e.type === 'call') { learn('call'); anim.play('squawk'); } if (e.type === 'win') { fx.puff(at!, 18, 2); cam.bump(1.5); } if (e.type === 'hit') { fx.feathers(at!, 9); cam.bump(1.6); } if (e.type === 'splat') { fx.goo(at!, 14); cam.bump(0.4); learn('aim'); } if (e.type === 'burst' || e.type === 'duck') fx.goo(at!, 7); if (e.type === 'chain') { fx.puff(at!, 16, 1.6); cam.bump(0.8); } if (e.type === 'miss') fx.puff(at!, 5, 0.6);
-    if (e.type === 'end') { $('#again').textContent = game.won ? `On to day ${game.day + 1}` : 'Try again'; if (game.won) { save.day = game.day + 1; store(save); } hud.over(); setTimeout(() => { if (game.phase === 'over') $('#over').hidden = false; }, game.fledging ? 14500 : game.won ? 8600 : 2600); }
+    if (e.type === 'end') { $('#again').textContent = game.won ? (game.fledging ? 'Meet the new chicks' : 'Next lunch') : 'Try again'; if (game.won) { save.day = game.day + 1; store(save); } hud.over(); setTimeout(() => { if (game.phase === 'over') $('#over').hidden = false; }, game.fledging ? 14500 : game.won ? 8600 : 2600); }
   };
   // before the very first round: here is the prize, here is your nest. A tap skips ahead.
-  const INTRO: [number, string][] = [[3.6, 'Your chicks are hungry!'], [3.8, 'This is full of food, but too heavy for you'], [4.2, 'Five gulls can lift it. Each wants a present']];
+  const INTRO: [number, string][] = [[4.4, 'Your chicks are hungry! Seven lunches and they can fly'], [3.8, 'This is full of food, but too heavy for you'], [4.2, 'Five gulls can lift it. Each wants a present']];
   const showIntro = () => { introT = 0; hud.caption = INTRO[intro]?.[1] ?? ''; hud.dream = intro === 0; if (intro === 0) sound.peep(); if (intro === 0) gang.fed(); document.body.classList.toggle('intro', !!hud.caption); if (!hud.caption) { intro = -1; cam.reset(body); hint(); } };
   $('#pad').addEventListener('pointerdown', () => { if (intro >= 0 && introT > 0.4) { intro++; showIntro(); } });
-  const begin = () => { $('#title').hidden = $('#over').hidden = true; body.reset(); cam.reset(body); game.start(save.day); game.lesson = !save.story; intro = game.lesson ? 0 : -1; showIntro(); if (game.day > 1) say(game.meals === 0 ? 'Three new chicks have hatched, and they are hungry!' : game.day === 2 ? 'Day 2: Maya and Lena brought things too!' : `Day ${game.day}: everyone sits somewhere else, with something else.`); }; $('#play').onclick = $('#again').onclick = begin; if (save.day > 1) $('#play').textContent = `Start day ${save.day}`;
+  const begin = () => { $('#title').hidden = $('#over').hidden = true; body.reset(); cam.reset(body); game.start(save.day); game.lesson = !save.story; intro = game.lesson ? 0 : -1; showIntro(); if (game.day > 1) say(game.meals === 0 ? 'Three new chicks have hatched, and they are hungry!' : game.day === 2 ? 'Lunch 2 of 7. Maya and Lena brought things too!' : `Lunch ${game.meals + 1} of ${BROOD}. Everyone has swapped places!`); }; $('#play').onclick = $('#again').onclick = begin; { const n = (save.day - 1) % BROOD; $('#grow').innerHTML = growth(n); if (n) $('#play').textContent = `Go for lunch ${n + 1} of ${BROOD}`; }
   const learn = (w: keyof typeof save.seen) => { if (save.seen[w]) return; save.seen[w] = true; store(save); };
   controls.onFirst = (w) => { if (save.seen[w]) return; save.seen[w] = true; store(save); }; setInterval(hint, 400);
   const sheet = $('#settings'), fps = $('#fps'); $('#gear').onclick = () => { sheet.hidden = !sheet.hidden; }; $('#close').onclick = () => { sheet.hidden = true; };
