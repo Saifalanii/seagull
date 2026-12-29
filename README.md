@@ -4,7 +4,7 @@ An original 3D arcade game about a mischievous seagull, built for iPhone Safari 
 
 - **Eat or keep.** Snacks (orange rings) fill the belly, three at most. Belongings (teal rings) score.
 - **A full belly is slow** to run, climb and cruise.
-- **Aim from the air.** With food in the belly a circle shows where a dropping will land; it turns red over a target. A hit puts the lifeguard down for four seconds. For a few seconds afterwards he covers his head.
+- **Aim from the air.** With food in the belly a circle and a dashed line show where a dropping will land; they turn red over a target. A hit puts the lifeguard down for four seconds. For a few seconds afterwards he covers his head.
 - **Dodge.** He winds up, then throws. A hit knocks loose up to two belongings, which can be picked up again.
 - **He gets angrier:** strolling, running, and furious for the last 30 seconds. Between chases he guards the spots robbed most. Splatted sunbathers panic, spill chips and can bowl him over.
 
@@ -20,8 +20,8 @@ npm run dev      # generates the models, then serves on your network
 npm run build    # production build in dist/
 ```
 
-**Phone:** left thumb walks (push further to run). Tap the wing to take off, hold it to climb, let go to glide. In the air, left and right steer, and the arrow button (or pulling back) lands. The drop button lets go. Drag on the right to look around.
-**Keyboard:** WASD or arrows, Shift to walk, Space to fly, E to land, Q to drop, drag the mouse to look.
+**Phone:** the left thumb moves the gull, on foot and in the air; let go and it stops or hovers. Two buttons on the right: Fly / Land, and the drop. Height looks after itself. Drag anywhere on the right to look around.
+**Keyboard:** WASD or arrows, Shift to walk, Space to take off or land, Q to drop, drag the mouse to look.
 
 ## Where things are
 
@@ -44,7 +44,7 @@ npm run build    # production build in dist/
 npm run check                      # types
 node tools/soak.ts 1               # ten simulated minutes of random play
 node tools/rules.ts 1 4             # each rule, then bots playing whole rounds
-node tools/flight.ts                # flies straight, lands on request, turns at the rim
+node tools/flight.ts                # the stick in 8 directions, straight flight, hover, landing, rim
 npm run preview & node tools/touch.mjs .   # real touch events in the built game
 node tools/play.mjs out.png '[{"run":1}]'  # scripted screenshots (needs npm run dev:only)
 ```

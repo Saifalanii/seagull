@@ -40,7 +40,8 @@ async function start() {
   const v = new THREE.Vector3(), pos = new THREE.Vector3();
   body.onEvent = (e, k) => {
     if (e === 'takeoff') { if (body.pos.y < 0.05 && ground0(body) < 0) fx.splash(body.pos, 16); else fx.puff(body.pos, 9, 1.3); fx.feathers(v.copy(body.pos).setY(body.pos.y + 0.35), 2); }
-    if (e === 'land') { fx.puff(body.pos, 6 + Math.round(k * 6), 0.7 + k * 0.6); cam.bump(k); }
+    if (e === 'splash') learn('land');
+    if (e === 'land') { learn('land'); fx.puff(body.pos, 6 + Math.round(k * 6), 0.7 + k * 0.6); cam.bump(k); }
     if (e === 'edge') say('Strong wind out here! Back to the beach.');
     if (e === 'splash') { fx.splash(body.pos, 22); cam.bump(k); }
   };
@@ -61,7 +62,7 @@ async function start() {
 
   // ---------- small UI ----------
   const hints = $('#hints'); let sayT = 0; const say = (t: string) => { hints.dataset.show = 'say'; hints.textContent = t; clearTimeout(sayT); sayT = window.setTimeout(hint, 2600); };
-  const hint = () => { const n = !save.seen.move ? 'move' : !save.seen.fly ? 'fly' : !save.seen.land ? 'land' : !save.seen.grab ? 'grab' : !save.seen.aim ? 'aim' : !save.seen.look ? 'look' : ''; hints.dataset.show = n; hints.textContent = n === 'move' ? 'Slide your left thumb to walk. Push further to run.' : n === 'fly' ? 'Tap the wing to take off. Hold it to climb.' : n === 'land' ? 'Steer left and right with your thumb. Tap the arrow to land.' : n === 'grab' ? 'Swoop or walk over ringed things to steal them. Orange is food, teal is loot.' : n === 'aim' ? 'With food in your belly, fly over the lifeguard and tap the drop when the circle turns red.' : n === 'look' ? 'Drag on the right to look around.' : ''; };
+  const hint = () => { const n = !save.seen.move ? 'move' : !save.seen.fly ? 'fly' : !save.seen.land ? 'land' : !save.seen.grab ? 'grab' : !save.seen.aim ? 'aim' : !save.seen.look ? 'look' : ''; hints.dataset.show = n; hints.textContent = n === 'move' ? 'Left thumb moves you, on foot and in the air.' : n === 'fly' ? 'Tap Fly to take off.' : n === 'land' ? 'Let go to hover. Tap Land to come down.' : n === 'grab' ? 'Walk over ringed things to steal them.' : n === 'aim' ? 'Eat, fly over the lifeguard, tap the drop when the circle turns red.' : n === 'look' ? 'Drag on the right to look around.' : ''; };
   hud.say = say;
   game.onEvent = (e) => {
     hud.event(e); const at = e.at;
@@ -81,7 +82,7 @@ async function start() {
     time += dt; acc += dt; while (acc >= H) { body.step(H, game.phase === 'play' ? controls.state : STILL, cam.yaw); acc -= H; }
     const a = acc / H, dy = Math.atan2(Math.sin(body.yaw - body.prevYaw), Math.cos(body.yaw - body.prevYaw)), yaw = body.prevYaw + dy * a; pos.lerpVectors(body.prev, body.pos, a);
     document.body.classList.toggle('air', body.mode === 'air'); rig.mesh.position.copy(pos); rig.mesh.rotation.y = yaw; rig.mesh.updateMatrixWorld(); anim.update(dt, pos, yaw);
-    cam.aiming = game.aim.on ? 1 : 0; cam.update(dt, body, pos, yaw); if (game.phase === 'title') { const a = yaw + 0.55 + Math.sin(time * 0.25) * 0.35; camera.position.set(pos.x + Math.sin(a) * 2.9, pos.y + 0.6, pos.z + Math.cos(a) * 2.9); camera.up.set(0, 1, 0); camera.lookAt(pos.x, pos.y + 0.5, pos.z); camera.updateMatrixWorld(); } world.update(time, camera); fx.update(dt); game.update(dt); marks.update(game, dt); game.beak.visible = game.beakShown; anim.beakOpen += ((game.beakShown ? 0.28 : 0) - anim.beakOpen) * Math.min(1, dt * 14); if (game.beakShown) { rig.jointWorld('head', game.beak.position); const f = v.set(0, -0.03, 0.27).applyMatrix4(rig.headMatrix()); game.beak.position.copy(f); game.beak.rotation.set(0, yaw + 1.57, 0); game.beak.scale.setScalar(0.85); }
+    cam.update(dt, body, pos, yaw); if (game.phase === 'title') { const a = yaw + 0.55 + Math.sin(time * 0.25) * 0.35; camera.position.set(pos.x + Math.sin(a) * 2.9, pos.y + 0.6, pos.z + Math.cos(a) * 2.9); camera.up.set(0, 1, 0); camera.lookAt(pos.x, pos.y + 0.5, pos.z); camera.updateMatrixWorld(); } world.update(time, camera); fx.update(dt); game.update(dt); marks.update(game, dt, pos); game.beak.visible = game.beakShown; anim.beakOpen += ((game.beakShown ? 0.28 : 0) - anim.beakOpen) * Math.min(1, dt * 14); if (game.beakShown) { rig.jointWorld('head', game.beak.position); const f = v.set(0, -0.03, 0.27).applyMatrix4(rig.headMatrix()); game.beak.position.copy(f); game.beak.rotation.set(0, yaw + 1.57, 0); game.beak.scale.setScalar(0.85); }
   };
   const draw = () => { renderer.info.reset(); shared.uGullFeet.value = pos.y + 0.03; shared.uGullView.value.copy(pos).setY(pos.y + 0.4).applyMatrix4(camera.matrixWorldInverse); stage.renderGullShadow(v.copy(pos).setY(pos.y + 0.35)); stage.renderFolkShadow(v.set(pos.x + Math.sin(cam.yaw) * 7, 0.5, pos.z + Math.cos(cam.yaw) * 7)); renderer.render(scene, camera); };
   const frame = (t: number) => {

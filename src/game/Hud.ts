@@ -21,7 +21,7 @@ export class Hud {
     const g = this.game, s = this.shown; document.body.dataset.phase = g.phase;
     if (s.score !== g.score) { const d = g.score - s.score; s.score = Math.abs(d) < 6 ? g.score : Math.round(s.score + d * Math.min(1, dt * 12)); this.score.textContent = String(s.score); }
     const t = Math.ceil(g.time), c = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; if (c !== s.clock) { s.clock = c; this.clock.textContent = c; this.clock.classList.toggle('late', t <= 30); }
-    if (s.belly !== g.belly) { s.belly = g.belly; this.poop.dataset.n = String(g.belly); $('#bellytext').textContent = g.belly === 0 ? 'Empty' : g.belly === 3 ? 'Stuffed' : g.belly + ' of 3'; } this.poop.classList.toggle('hot', g.aim.on && g.aim.hot); this.poop.classList.toggle('ready', g.aim.on);
+    if (s.belly !== g.belly) { s.belly = g.belly; this.poop.dataset.n = String(g.belly); } this.poop.classList.toggle('hot', g.aim.on && g.aim.hot); this.poop.classList.toggle('ready', g.aim.on);
     if (s.mood !== g.anger) { s.mood = g.anger; this.mood.textContent = MOODS[g.anger]; this.mood.dataset.n = String(g.anger); }
     // an arrow at the screen edge when he is out of view and after you
     this.warnT -= dt; const W = innerWidth, H = innerHeight, P = g.guard.pos, v = this.v.set(P.x, P.y + 2.05, P.z).applyMatrix4(this.camera.matrixWorldInverse), front = v.z < -0.2; const vx = v.x, vy = v.y; v.applyMatrix4(this.camera.projectionMatrix); const inside = front && Math.abs(v.x) < 0.98 && Math.abs(v.y) < 0.95, on = g.phase === 'play' && !['patrol', 'slip', 'dazed'].includes(g.guardState) && (!inside || this.warnT > 0);

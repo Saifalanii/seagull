@@ -15,17 +15,20 @@ export class Marks {
       fragmentShader: `varying vec2 u, i; uniform float uTime; float ring(float r, float c, float w, float a){ return 1.0 - smoothstep(w - a, w + a, abs(r - c)); }
         void main(){ float r = length(u), a = fwidth(r) + 0.004, t = atan(u.y, u.x), k; vec3 c;
           if (i.x < 1.5) { float p = 0.5 + 0.5 * sin(uTime * 3.2); c = i.x < 0.5 ? vec3(1.0, 0.62, 0.12) : vec3(0.10, 0.62, 0.58); k = ring(r, 0.74 + 0.08 * p, 0.075, a) * (0.95 - 0.25 * p) + (1.0 - smoothstep(0.1, 0.75, r)) * 0.16; }
-          else { c = mix(vec3(1.0, 0.96, 0.86), vec3(1.0, 0.12, 0.05), i.x - 2.0); float d = step(0.0, sin(t * 6.0 + uTime * 2.0)); k = ring(r, 0.84, 0.07, a) * mix(d, 1.0, i.x - 2.0) + ring(r, 0.42, 0.05, a) * (i.x - 2.0) + (1.0 - smoothstep(0.1 - a, 0.1 + a, r)) + 0.14 * (1.0 - smoothstep(0.8, 0.84, r)); }
+          else { float h = i.x - 2.0, in1 = max(ring(r, 0.78, 0.075, a), 1.0 - smoothstep(0.13 - a, 0.13 + a, r)), out1 = max(ring(r, 0.78, 0.17, a), 1.0 - smoothstep(0.22 - a, 0.22 + a, r)); c = mix(mix(vec3(0.02, 0.05, 0.12), vec3(0.25, 0.0, 0.0), h), mix(vec3(1.0), vec3(1.0, 0.10, 0.04), h), in1); k = max(max(in1, out1 * 0.85), mix(0.1, 0.35, h) * (1.0 - smoothstep(0.8, 0.84, r))); }
           k *= i.y; if (k < 0.01) discard; gl_FragColor = vec4(c, min(k, 1.0));
           #include <colorspace_fragment>
         }` }), N); this.rings.frustumCulled = false; this.rings.renderOrder = 3; scene.add(this.rings);
+    this.line = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { col: this.lineCol }, vertexShader: 'varying float y; void main(){ y = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float y; uniform vec4 col; void main(){ if (fract(y * 9.0) > 0.55) discard; gl_FragColor = vec4(col.rgb, col.a);\n#include <colorspace_fragment>\n}' })); this.line.frustumCulled = false; this.line.renderOrder = 4; scene.add(this.line);
     this.mess = new THREE.InstancedMesh(splat, mat, 16); this.mess.frustumCulled = false; this.mess.receiveShadow = true; scene.add(this.mess);
   }
+  private line: THREE.Mesh; private lineCol = { value: new THREE.Vector4() }; private dir = new THREE.Vector3();
   private put(im: THREE.InstancedMesh, i: number, x: number, y: number, z: number, s: number, yaw = 0, sy = s) { const e = 0.3; this.n.set(ground(x - e, z) - ground(x + e, z), 2 * e, ground(x, z - e) - ground(x, z + e)).normalize(); const D = this.D; D.position.set(x, y, z); D.quaternion.setFromUnitVectors(this.up, this.n); D.rotateY(yaw); D.scale.set(s, sy, s); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }
-  update(g: Game, dt: number) {
+  update(g: Game, dt: number, gull: THREE.Vector3) {
     let n = 0; const play = g.phase === 'play';
     if (play) for (const it of g.items) { if (n >= N - 1 || it.pos.y > ground(it.pos.x, it.pos.z) + 0.5) continue; const full = !isLoot(it.kind) && g.belly >= 3; this.put(this.rings, n, it.pos.x, it.pos.y + 0.02, it.pos.z, 0.42); this.info.setXY(n, isLoot(it.kind) ? 1 : 0, full ? 0.25 : 1); n++; }
-    this.hot += ((g.aim.hot ? 1 : 0) - this.hot) * Math.min(1, dt * 14); if (g.aim.on) { this.put(this.rings, n, g.aim.x, g.aim.y + 0.05, g.aim.z, 0.62 + 0.1 * this.hot, 0); this.info.setXY(n, 2 + this.hot, 0.95); n++; }
+    this.hot += ((g.aim.hot ? 1 : 0) - this.hot) * Math.min(1, dt * 14); const A = g.aim, on = A.on || A.show; if (on) { this.put(this.rings, n, A.x, A.y + 0.05, A.z, A.on ? 0.72 + 0.14 * this.hot : 0.4, 0); this.info.setXY(n, 2 + this.hot, A.on ? 1 : 0.4); n++; }
+    this.line.visible = on; if (on) { const L = this.line, d = this.dir.set(A.x - gull.x, A.y - gull.y, A.z - gull.z), l = d.length(); L.position.copy(gull).addScaledVector(d, 0.5); L.quaternion.setFromUnitVectors(this.up, d.divideScalar(-l)); L.scale.set(0.022, l, 0.022); this.lineCol.value.set(1, 1 - 0.9 * this.hot, 1 - 0.95 * this.hot, A.on ? 0.9 : 0.35); }
     this.rings.count = n; this.rings.instanceMatrix.needsUpdate = this.info.needsUpdate = true;
     this.n2 = 0; for (const s of g.splats) { const k = s.s * sm(0, 0.09, s.t) * (1 + 0.12 * Math.max(0, 1 - s.t * 6)) * (1 - sm(18, 22, s.t)); this.put(this.mess, this.n2++, s.x, s.y + 0.005, s.z, Math.max(k, 0.001), s.yaw, Math.max(k, 0.001) * 0.7); } this.mess.count = this.n2; this.mess.instanceMatrix.needsUpdate = true;
   }

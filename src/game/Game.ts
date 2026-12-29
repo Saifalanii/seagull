@@ -35,7 +35,7 @@ export class Game {
   tally = { food: 0, loot: 0, splats: 0, hits: 0 };
   readonly items: Item[] = []; readonly shots: Shot[] = []; readonly folk: Folk[] = []; readonly guard: Person; guardState: GuardState = 'patrol';
   /** predicted landing of a dropping released now; lit when it would hit */
-  readonly aim = { on: false, x: 0, y: 0, z: 0, hot: false };
+  readonly aim = { show: false, on: false, x: 0, y: 0, z: 0, hot: false };
   readonly splats: { x: number; y: number; z: number; yaw: number; s: number; t: number }[] = []; drops: { pos: THREE.Vector3; vel: THREE.Vector3; mesh: THREE.Mesh; target: Person | null }[] = [];
   onEvent: (e: GameEvent) => void = () => {};
   readonly group = new THREE.Group(); readonly beak = new THREE.Mesh();
@@ -80,7 +80,7 @@ export class Game {
 
   update(dt: number) {
     this.clock += dt; const B = this.body, play = this.phase === 'play'; this.gv.copy(B.pos).sub(this.lastPos).divideScalar(Math.max(dt, 1e-4)); this.lastPos.copy(B.pos); if (this.gv.lengthSq() > 200) this.gv.set(0, 0, 0);
-    if (play) { this.time -= dt; if (this.time <= 0) { this.time = 0; this.phase = 'over'; this.aim.on = false; this.onEvent({ type: 'end' }); } }
+    if (play) { this.time -= dt; if (this.time <= 0) { this.time = 0; this.phase = 'over'; this.aim.on = this.aim.show = false; this.onEvent({ type: 'end' }); } }
     this.safe -= dt; this.fullT -= dt; this.quiet -= dt; this.beakT -= dt; B.load = play ? this.belly / FULL : 0;
     if (this.phase === 'play') { this.takeAim(); this.grab(); } this.stocks(dt); this.moveItems(dt); this.guardThink(dt); for (const f of this.folk) this.folkThink(f, dt); for (const p of this.everyone()) p.update(dt); this.holdings(); this.moveShots(dt); this.moveDrops(dt);
     for (const s of this.splats) s.t += dt; if (this.splats.length && this.splats[0].t > 22) this.splats.shift();
@@ -88,11 +88,11 @@ export class Game {
 
   // ---------- the bandit ----------
   private takeAim() {
-    const B = this.body, h = B.pos.y - ground(B.pos.x, B.pos.z), A = this.aim; A.on = this.belly >= 1 && h > 0.7 && waterDepth(B.pos.x, B.pos.z) < 0.4; if (!A.on) return;
-    const v = this.muzzle(a), t = this.fall(); A.x = B.pos.x + v.x * t; A.z = B.pos.z + v.z * t; A.y = Math.max(ground(A.x, A.z), 0); A.hot = false; for (const p of this.everyone()) if (dist(p.pos, A.x, A.z) < 1.15 + p.speed * 0.12) A.hot = true;
+    const B = this.body, h = B.pos.y - ground(B.pos.x, B.pos.z), A = this.aim; A.show = B.mode === 'air' && h > 0.7; A.on = this.belly >= 1 && h > 0.7; if (!A.on && !A.show) return;
+    const v = this.muzzle(a), t = this.fall(); A.x = B.pos.x + v.x * t; A.z = B.pos.z + v.z * t; A.y = Math.max(ground(A.x, A.z), 0); A.hot = false; if (A.on) for (const p of this.everyone()) if (dist(p.pos, A.x, A.z) < 1.15 + p.speed * 0.12) A.hot = true;
   }
   private grab() {
-    const B = this.body, bx = B.pos.x + Math.sin(B.yaw) * 0.25, bz = B.pos.z + Math.cos(B.yaw) * 0.25, reach = B.mode === 'air' ? 0.95 : 0.62;
+    const B = this.body, bx = B.pos.x + Math.sin(B.yaw) * 0.25, bz = B.pos.z + Math.cos(B.yaw) * 0.25, reach = B.mode === 'air' ? 0.95 : 0.75;
     for (let i = this.items.length - 1; i >= 0; i--) {
       const it = this.items[i]; if (it.grace > 0 || B.tumble > 0.2 || Math.hypot(it.pos.x - bx, it.pos.z - bz) > reach) continue; const dy = it.pos.y - B.pos.y; if (dy > 1.0 || dy < -0.75) continue;
       if (isFood(it.kind) && this.belly >= FULL) { if (this.fullT <= 0) { this.fullT = 2.5; this.onEvent({ type: 'full', at: it.pos }); } continue; }

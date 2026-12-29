@@ -14,7 +14,8 @@ const r = rng(+(process.argv[2] ?? 1)); Math.random = r;
 const rig = new GullRig(new THREE.BufferGeometry(), meta.fold), body = new GullBody(), anim = new GullAnimator(rig, body), inp = { x: 0, y: 0, fly: false, land: false }, modes: Record<string, number> = {};
 let cam = 0, next = 0, slips = 0, planted = 0, worst = 0, sunk = 0, far = 0, bad = 0, inRock = 0, jump = 0; const prev = { L: new THREE.Vector3(), R: new THREE.Vector3() }, v = new THREE.Vector3(), last = new THREE.Vector3().copy(body.pos), legs = (anim as any).legs;
 for (let f = 0; f < 36000; f++) {
-  if (f >= next) { next = f + 20 + r() * 150; const a = r() * 6.28, m = r() < 0.25 ? 0 : 0.2 + r() * 0.8; inp.x = Math.sin(a) * m; inp.y = Math.cos(a) * m; inp.fly = r() < 0.28; inp.land = r() < 0.25; cam += (r() - 0.5) * 2; }
+  if (f >= next) { next = f + 20 + r() * 150; const a = r() * 6.28, m = r() < 0.25 ? 0 : 0.2 + r() * 0.8; inp.x = Math.sin(a) * m; inp.y = Math.cos(a) * m; inp.fly = r() < 0.28; inp.land = r() < 0.1; cam += (r() - 0.5) * 2; }
+  if (f % 1500 === 0) { body.reset(); body.pos.set((r() - 0.5) * 30, 0, r() * 16 - 3); body.pos.y = Math.max(0, support(body.pos.x, body.pos.z, 99)); body.prev.copy(body.pos); last.copy(body.pos); legs.forEach((L: any) => (L.was = false)); } // back to the sand, or random thumbs end up at sea
   body.step(1 / 120, inp, cam); body.step(1 / 120, inp, cam); modes[body.mode] = (modes[body.mode] ?? 0) + 1;
   rig.mesh.scale.setScalar(GULL_SCALE); rig.mesh.position.copy(body.pos); rig.mesh.rotation.y = body.yaw; rig.mesh.updateMatrixWorld(); anim.update(1 / 60, body.pos, body.yaw);
   for (const c of CHANNELS) if (!Number.isFinite(rig.pose[c])) bad++;
