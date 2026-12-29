@@ -12,8 +12,8 @@ npm run dev      # generates the models, then serves on your network
 npm run build    # production build in dist/
 ```
 
-**Phone:** left thumb walks (push further to run). Tap the wing to take off, hold it to climb, let go to glide and land. Drag on the right to look around.
-**Keyboard:** WASD or arrows, Shift to walk, Space to fly, drag the mouse to look.
+**Phone:** left thumb walks (push further to run). Tap the wing to take off, hold it to climb, let go to glide. In the air, left and right steer, and the arrow button (or pulling back) lands. Drag on the right to look around.
+**Keyboard:** WASD or arrows, Shift to walk, Space to fly, E to land, drag the mouse to look.
 
 ## Where things are
 
@@ -32,6 +32,7 @@ npm run build    # production build in dist/
 ```
 npm run check                      # types
 node tools/soak.ts 1               # ten simulated minutes of random play
+node tools/flight.ts                # flies straight, lands on request, turns at the rim
 npm run preview & node tools/touch.mjs .   # real touch events in the built game
 node tools/play.mjs out.png '[{"run":1}]'  # scripted screenshots (needs npm run dev:only)
 ```

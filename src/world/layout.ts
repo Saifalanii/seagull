@@ -1,7 +1,7 @@
 // The cove's shape and where things stand. Shared by the model generator and the running game.
 export type V2 = [number, number];
 export const SEA = 0;
-export const WORLD_R = 30;
+export const WORLD_R = 43;
 
 const cl = (x: number) => Math.min(1, Math.max(0, x));
 const sm = (a: number, b: number, x: number) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };

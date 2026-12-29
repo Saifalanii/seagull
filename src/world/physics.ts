@@ -18,7 +18,7 @@ for (const p of PROPS) {
   else if (p.kind === 'cooler') { disc(0.4, 0.42); perches.push({ x, z, r: 0.36, y: () => 0.505, base: g, thick: 0.4 }); }
   else if (p.r) disc(p.r, p.h ?? 1);
 }
-for (const p of PALMS) discs.push({ x: p.at[0], z: p.at[1], r: 0.22 * p.s, top: 50 });
+for (const p of PALMS) discs.push({ x: p.at[0], z: p.at[1], r: 0.22 * p.s, top: ground(...p.at) + 2.2 * p.s });
 
 let rockCell = 0.3, rockH: Record<string, number> = {};
 export function setRocks(m: { cell: number; h: Record<string, number> }) { rockCell = m.cell; rockH = m.h; }

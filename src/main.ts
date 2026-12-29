@@ -31,6 +31,7 @@ async function start() {
   body.onEvent = (e, k) => {
     if (e === 'takeoff') { if (body.pos.y < 0.05 && ground0(body) < 0) fx.splash(body.pos, 16); else fx.puff(body.pos, 9, 1.3); fx.feathers(v.copy(body.pos).setY(body.pos.y + 0.35), 2); }
     if (e === 'land') { fx.puff(body.pos, 6 + Math.round(k * 6), 0.7 + k * 0.6); cam.bump(k); }
+    if (e === 'edge') say('Strong wind out here! Back to the beach.');
     if (e === 'splash') { fx.splash(body.pos, 22); cam.bump(k); }
   };
   const ground0 = (b: GullBody) => (b.mode === 'float' ? -1 : 1);
@@ -49,7 +50,8 @@ async function start() {
   };
 
   // ---------- small UI ----------
-  const hints = $('#hints'), hint = () => { const n = !save.seen.move ? 'move' : !save.seen.fly ? 'fly' : !save.seen.look ? 'look' : ''; hints.dataset.show = n; hints.textContent = n === 'move' ? 'Slide your left thumb to walk. Push further to run.' : n === 'fly' ? 'Tap the wing to take off. Hold it to climb.' : n === 'look' ? 'Drag on the right to look around.' : ''; };
+  const hints = $('#hints'); let sayT = 0; const say = (t: string) => { hints.dataset.show = 'say'; hints.textContent = t; clearTimeout(sayT); sayT = window.setTimeout(hint, 2600); };
+  const hint = () => { const n = !save.seen.move ? 'move' : !save.seen.fly ? 'fly' : !save.seen.land ? 'land' : !save.seen.look ? 'look' : ''; hints.dataset.show = n; hints.textContent = n === 'move' ? 'Slide your left thumb to walk. Push further to run.' : n === 'fly' ? 'Tap the wing to take off. Hold it to climb.' : n === 'land' ? 'Steer left and right with your thumb. Tap the arrow to land.' : n === 'look' ? 'Drag on the right to look around.' : ''; };
   controls.onFirst = (w) => { if (save.seen[w]) return; save.seen[w] = true; store(save); setTimeout(hint, 1400); }; hint();
   const sheet = $('#settings'), fps = $('#fps'); $('#gear').onclick = () => { sheet.hidden = !sheet.hidden; }; $('#close').onclick = () => { sheet.hidden = true; };
   const q = $<HTMLSelectElement>('#quality'), lk = $<HTMLInputElement>('#look'), sf = $<HTMLInputElement>('#showfps'); q.value = save.quality; lk.value = String(save.look); sf.checked = save.fps; fps.hidden = !save.fps;
@@ -60,7 +62,7 @@ async function start() {
   const tick = (dt: number) => {
     time += dt; acc += dt; while (acc >= H) { body.step(H, controls.state, cam.yaw); acc -= H; }
     const a = acc / H, dy = Math.atan2(Math.sin(body.yaw - body.prevYaw), Math.cos(body.yaw - body.prevYaw)), yaw = body.prevYaw + dy * a; pos.lerpVectors(body.prev, body.pos, a);
-    rig.mesh.position.copy(pos); rig.mesh.rotation.y = yaw; rig.mesh.updateMatrixWorld(); anim.update(dt, pos, yaw);
+    document.body.classList.toggle('air', body.mode === 'air'); rig.mesh.position.copy(pos); rig.mesh.rotation.y = yaw; rig.mesh.updateMatrixWorld(); anim.update(dt, pos, yaw);
     cam.update(dt, body, pos, yaw); world.update(time, camera); fx.update(dt);
   };
   const draw = () => { renderer.info.reset(); shared.uGullFeet.value = pos.y + 0.03; shared.uGullView.value.copy(pos).setY(pos.y + 0.4).applyMatrix4(camera.matrixWorldInverse); stage.renderGullShadow(v.copy(pos).setY(pos.y + 0.35)); renderer.render(scene, camera); };

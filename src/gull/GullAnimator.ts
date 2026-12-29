@@ -75,6 +75,7 @@ export class GullAnimator {
     p.headRoll -= bank * 0.75; p.headYaw += this.headLag.to(cl(b.yawRate * 0.16, -0.6, 0.6), dt);
     p.tailYaw += this.tailY.to(-b.yawRate * 0.09, dt); p.tailRoll += -bank * 0.35; p.tail += this.tailP.to(-lean * 0.7 - this.climb * 0.5, dt);
     if (air) { const t = b.yawRate * 0.09; p.flapL += t * 0.6; p.flapR -= t * 0.6; p.sweepL += Math.max(0, t) * 0.8; p.sweepR += Math.max(0, -t) * 0.8; p.twistL -= t * 0.5; p.twistR += t * 0.5; }
+    const dv = air * b.dive * (1 - b.braking); if (dv > 0.01) { p.pitch -= dv * 0.32; p.head += dv * 0.22; p.sweepL += dv * 0.75; p.sweepR += dv * 0.75; p.flapL += dv * 0.22; p.flapR += dv * 0.22; p.tailSpread -= dv * 0.15; p.brow += dv * 0.3; }
     if (b.impact > 0) { this.land.v += 3.6 * b.impact; b.impact = 0; }
     const sq = this.land.to(0, dt); p.bodyY -= sq * 0.75; p.squash += sq * 0.35; p.neck1 -= sq * 0.9; p.head += sq * 0.7; p.tail += sq * 0.8; p.flapL += sq; p.flapR += sq;
     p.pitch -= b.skid * -0.3; p.bodyY -= b.skid * 0.05; p.tailSpread += b.skid * 0.5;

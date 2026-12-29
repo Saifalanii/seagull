@@ -2,14 +2,18 @@ import type { GullInput } from '../gull/GullBody.ts';
 
 /** Floating stick on the left, fly button and look-drag on the right. Keyboard and mouse work too. */
 export class Controls {
-  readonly state: GullInput = { x: 0, y: 0, fly: false };
-  onLook: (dx: number, dy: number) => void = () => {}; onFirst: (what: 'move' | 'fly' | 'look') => void = () => {};
+  readonly state: GullInput = { x: 0, y: 0, fly: false, land: false };
+  onLook: (dx: number, dy: number) => void = () => {}; onFirst: (what: 'move' | 'fly' | 'land' | 'look') => void = () => {};
   private stick: { id: number; x: number; y: number } | null = null; private lookId = -1; private lx = 0; private ly = 0; private flyId = -1; private keys = new Set<string>();
   private base: HTMLElement; private knob: HTMLElement; private fly: HTMLElement;
   constructor(root: HTMLElement) {
     this.base = root.querySelector('#stick')!; this.knob = root.querySelector('#knob')!; this.fly = root.querySelector('#fly')!;
     const pad = root.querySelector<HTMLElement>('#pad')!, R = 54;
     this.fly.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (this.flyId >= 0) return; this.flyId = e.pointerId; this.fly.setPointerCapture(e.pointerId); this.state.fly = true; this.fly.classList.add('on'); this.onFirst('fly'); });
+    const land = root.querySelector<HTMLElement>('#land')!, landUp = () => { this.state.land = false; land.classList.remove('on'); };
+    land.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); land.setPointerCapture(e.pointerId); this.state.land = true; land.classList.add('on'); this.onFirst('land'); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) land.addEventListener(t, landUp);
+    addEventListener('keydown', (e) => { if (e.code === 'KeyE') { this.state.land = true; this.onFirst('land'); } }); addEventListener('keyup', (e) => { if (e.code === 'KeyE') landUp(); }); addEventListener('blur', landUp);
     const flyUp = (e: PointerEvent) => { if (e.pointerId === this.flyId) { this.flyId = -1; this.state.fly = false; this.fly.classList.remove('on'); } };
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) this.fly.addEventListener(t, flyUp);
     // a thumb resting on the button can still nudge the view
