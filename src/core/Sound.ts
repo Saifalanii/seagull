@@ -10,7 +10,7 @@ interface Opt { at?: THREE.Vector3 | null; vol?: number; rate?: number; wait?: n
 export class Sound {
   /** what has been played, for the checks */ readonly played: Record<string, number> = {}; ready = false;
   private ctx: AudioContext | null = null; private out!: GainNode; private tail!: AudioNode; private sea!: GainNode; private bank: Record<string, AudioBuffer[]> = {}; private lastOf: Record<string, number> = {}; private pick: Record<string, number> = {};
-  private on = true; private v = new THREE.Vector3(); private waveT = 3; private seaT = 0; private cryT = 6; private creakT = 0; private tickS = 99; private shots = 0; private slipping = false; private camera: THREE.Camera;
+  private on = true; private v = new THREE.Vector3(); private waveT = 3; private seaT = 0; private cryT = 6; private creakT = 0; private shots = 0; private slipping = false; private camera: THREE.Camera;
   constructor(camera: THREE.Camera) { this.camera = camera; }
 
   async load(url: string) {
@@ -44,12 +44,16 @@ export class Sound {
       case 'full': this.play('burp', { vol: 0.6, rate: 1.35, wait: 0.35, gap: 1 }); break;
       case 'steal': this.play('cloth', { vol: 0.7 }); this.play('gull', { vol: 0.28, rate: 1.2, wait: 0.12 }); break;
       case 'bank': this.play('soft', { vol: 0.5 }); for (let i = 0; i < 3; i++) this.play('gull', { vol: 0.2, rate: 2 + i * 0.12, wait: 0.12 + i * 0.13, gap: 0 }); break; // the chicks
+      case 'tug': this.play('cloth', { vol: 0.5, rate: 1.25, key: 'tug' }); this.play('creak', { vol: 0.3, rate: 1.7, key: 'tug2' }); break;
+      case 'away': this.play('gasp', { at, vol: 1, rate: 1.1, gap: 0.3 }); break;
+      case 'splash': this.play('splash', { at, vol: 0.8 }); break;
+      case 'zzz': this.play('soft', { at, vol: 0.25, rate: 0.5 }); break;
       case 'join': this.gulls(1, 0.8, 0.7); break;
       case 'ready': this.gulls(4, 0.4, 1.1); break;
       case 'return': this.play('gull', { vol: 0.25, pan: rnd(-0.6, 0.6), gap: 0.5 }); break;
       case 'call': this.play('cackle', { vol: 0.75 }); this.gulls(Math.min(3, e.n ?? 1), 0.4, 0.45); break;
       case 'heave': this.gulls(2, 0.4); this.creakT = 0; break;
-      case 'anger': this.play('whistle', { at, vol: 0.75, wait: 0.25, gap: 1 }); break;
+      case 'anger': if (e.n! > 1) this.play('whistle', { at, vol: 0.75, wait: 0.25, gap: 1 }); break;
       case 'windup': this.play('cloth', { at, vol: 0.9, rate: 0.85, key: 'arm' }); break;
       case 'swat': this.play('whoosh', { at, vol: 0.7, rate: 1.25, wait: 0.22, key: 'swat' }); break;
       case 'noticed': this.play('gasp', { at, vol: 0.9, gap: 0.4 }); break;
@@ -82,6 +86,5 @@ export class Sound {
     if (g.shots.length > this.shots) this.play('whoosh', { at: g.shots[g.shots.length - 1].pos, vol: 0.8 }); this.shots = g.shots.length;
     const down = g.watch.find((w) => w.state === 'slip'), slip = !!down; if (down && !this.slipping) this.play('thud', { at: down.p.pos, vol: 1, wait: 0.45, gap: 0.2 }); this.slipping = slip;
     if (g.cooler.lifting && g.phase === 'play') { this.creakT -= dt; if (this.creakT <= 0) { this.creakT = rnd(0.5, 0.9); this.play('creak', { at: g.cooler.pos, vol: 0.8, rate: 0.85 + g.cooler.k * 0.35 }); } }
-    const s = Math.ceil(g.time); if (g.phase === 'play' && !g.lesson && s <= 10 && s > 0 && s < this.tickS) this.play('tick', { vol: 0.5, rate: s <= 3 ? 1.25 : 1 }); this.tickS = s;
   }
 }

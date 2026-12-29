@@ -99,6 +99,19 @@ function bigcooler(): Mesh {
   return m;
 }
 
-const raw: Record<string, () => Mesh> = { chips, icecream, hotdog, donut, melon, sunglasses, phone, camera, wallet, flipflop, ball, ring, dropping, splat, nest, chick, bigcooler };
-const BUDGET: Record<string, number> = { icecream: 800, hotdog: 1000, donut: 1500, melon: 900, sunglasses: 900, phone: 600, camera: 800, wallet: 500, flipflop: 500, dropping: 260, splat: 420, chick: 1500, nest: 4400, bigcooler: 3600 };
+/** a straw sun hat with a coral band */
+function hat(): Mesh {
+  return lathe([[0.001, 0.093], [0.07, 0.08], [0.086, 0.05], [0.092, 0.004], [0.13, -0.001], [0.17, -0.011], [0.198, -0.024], [0.2, -0.018], [0.17, -0.004], [0.13, 0.006], [0.096, 0.014], [0.094, 0.026], [0.09, 0.055], [0.075, 0.086], [0.045, 0.099], [0.001, 0.1]], 30, (v, q) => { const k = 15 - v * 15; return k > 3.5 && k < 5.4 ? CORAL : mul(mix3(hex('#E9C57C'), hex('#F8E3AE'), 0.5 + 0.5 * Math.sin(q * 30 + k * 2.2)), k > 9 ? 0.72 : 1); }, [0.9, 0, 0, 0.15]);
+}
+/** a little teal transistor radio */
+function radio(): Mesh {
+  const m = sculpt((x, y, z) => box([x, y, z], [0, 0.075, 0], [0.12, 0.07, 0.036], 0.022), [-0.14, -0.01, -0.055], [0.14, 0.165, 0.055], 0.0135, (p, n, ao) => ({ c: sh(TEAL, ao), m: [0.35, 0, 0, 0] }), 0.03), S = new Mesh();
+  S.add(lathe([[0.052, 0], [0.052, 0.01], [0.044, 0.013], [0.036, 0.007], [0.001, 0.007]], 22, (v) => (v < 0.6 ? CREAM : INK), [0.5, 0, 0, 0])); m.place(S, [-0.05, 0.075, 0.036], 0, 1, Math.PI / 2);
+  m.add(sculpt((x, y, z) => box([x, y, z], [0.058, 0.105, 0.037], [0.04, 0.016, 0.005], 0.004), [0.01, 0.08, 0.026], [0.105, 0.13, 0.048], 0.007, () => ({ c: BUTTER, m: [0.3, 0, 0, 0.2] })));
+  for (const x of [0.036, 0.08]) m.add(sculpt((a, b, c) => sphere([a, b, c], [x, 0.05, 0.036], 0.014), [x - 0.02, 0.03, 0.015], [x + 0.02, 0.07, 0.056], 0.008, () => ({ c: CORAL, m: [0.3, 0, 0, 0] })));
+  m.add(tube(curve([[-0.09, 0.14, 0], [-0.085, 0.185, 0], [0, 0.2, 0], [0.085, 0.185, 0], [0.09, 0.14, 0]], 14), () => 0.008, 6, () => ({ c: CREAM, m: [0.4, 0, 0, 0] }), [0, 0, 1])); m.add(tube([[0.1, 0.14, -0.02], [0.17, 0.31, -0.03]], () => 0.004, 5, () => ({ c: hex('#C9CED6'), m: [0.2, 0, 0, 0] }), [0, 0, 1])); return m;
+}
+
+const raw: Record<string, () => Mesh> = { chips, icecream, hotdog, donut, melon, sunglasses, phone, camera, wallet, hat, radio, flipflop, ball, ring, dropping, splat, nest, chick, bigcooler };
+const BUDGET: Record<string, number> = { icecream: 800, hotdog: 1000, donut: 1500, melon: 900, sunglasses: 900, phone: 600, camera: 800, wallet: 500, hat: 700, radio: 900, flipflop: 500, dropping: 260, splat: 420, chick: 1500, nest: 4400, bigcooler: 3600 };
 export const ITEMS: Record<string, () => Mesh> = Object.fromEntries(Object.entries(raw).map(([n, f]) => [n, () => (BUDGET[n] ? simplify(f(), BUDGET[n]) : f())]));

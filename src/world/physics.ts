@@ -62,10 +62,10 @@ export function clearDistance(ax: number, ay: number, az: number, bx: number, by
 }
 
 /** Steering for people on foot: bends a heading round poles, chairs and boats, and keeps them on dry sand. */
-export function walkAround(pos: { x: number; y: number; z: number }, dir: { x: number; z: number }) {
+export function walkAround(pos: { x: number; y: number; z: number }, dir: { x: number; z: number }, wade = false) {
   for (const d of discs) { if (pos.y > d.top - 0.1) continue; const dx = d.x - pos.x, dz = d.z - pos.z, ahead = dx * dir.x + dz * dir.z, side = dx * dir.z - dz * dir.x, need = d.r + 0.45; if (ahead < -0.2 || ahead > need + 1.3 || Math.abs(side) > need) continue; const k = (1 - Math.abs(side) / need) * 1.8, s = side > 0 ? -1 : 1; dir.x += dir.z * s * k; dir.z -= dir.x * s * k; }
   for (const r of ROCKS) { const dx = pos.x - r[0], dz = pos.z - r[1], l = Math.hypot(dx, dz), need = Math.max(r[2][0], r[2][2]) + 0.8; if (l < need) { dir.x += (dx / l) * 2 * (1 - l / need) * 2; dir.z += (dz / l) * 2 * (1 - l / need) * 2; } }
-  const wet = waterDepth(pos.x, pos.z); if (wet > 0.1) dir.z += (wet - 0.1) * 6;
+  const wet = waterDepth(pos.x, pos.z); if (wet > 0.1 && !wade) dir.z += (wet - 0.1) * 6;
   if (Math.abs(pos.x) > WALK_X) dir.x -= Math.sign(pos.x) * (Math.abs(pos.x) - WALK_X); if (pos.z > WALK_Z) dir.z -= pos.z - WALK_Z;
   const l = Math.hypot(dir.x, dir.z) || 1; dir.x /= l; dir.z /= l;
 }

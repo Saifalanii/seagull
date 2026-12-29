@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#58B4E5">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gull" viewBox="0 0 64 44"><path d="M6 15c10-9 21-9 28 1 5-6 13-9 24-6-6 2-9 5-10 9-2 1-3 3-4 5-2 1-4 3-5 5-2 1-4 2-6 4-4-1-7-3-9-6C20 19 14 15 6 15Z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gull" viewBox="0 0 64 44"><path d="M6 15c10-9 21-9 28 1 5-6 13-9 24-6-6 2-9 5-10 9-2 1-3 3-4 5-2 1-4 3-5 5-2 1-4 2-6 4-4-1-7-3-9-6C20 19 14 15 6 15Z"/></symbol><symbol id="i-sunglasses" viewBox="0 0 24 24"><circle cx="6.500" cy="13" r="4.500"/><circle cx="17.500" cy="13" r="4.500"/><path d="M10 11h4v2h-4zM2 9h20v2H2z"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 6h15a3 3 0 0 1 3 3v1h-6a3 3 0 0 0 0 6h6v2a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V7a1 1 0 0 1 1-1Zm12 6h7v3h-7a1.500 1.500 0 0 1 0-3Z"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 3v12h8V5Z"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 5l1.500-2h5L16 5h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm4 3a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9Z"/></symbol><symbol id="i-hat" viewBox="0 0 24 24"><path d="M6 14c0-6 2-9 6-9s6 3 6 9c3 .5 5 1.300 5 2.300C23 18 18 19 12 19S1 18 1 16.300C1 15.300 3 14.500 6 14Z"/></symbol><symbol id="i-radio" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 7l10-5 .8 1.600L10 7h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm2 3a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Zm6 1v2h6v-2Z"/></symbol></svg>
 <div id="game">
 <canvas id="view"></canvas>
 <div id="pad"></div>
@@ -20,9 +20,9 @@
 <button id="poop" class="pb" aria-label="Drop a splat"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="d" d="M32 7c6 11 17 21 17 33a17 17 0 0 1-34 0C15 28 26 18 32 7Z"/></svg><span>Drop</span><em><i></i><i></i><i></i></em></button>
 <button id="call" class="pb" aria-label="Call the gang for backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10Zm12-1c1.500 1.500 1.500 4.500 0 6m2.500-8.500c3 3 3 8 0 11"/></svg><span>Call</span></button>
 <div id="top">
-  <div id="crew" aria-label="Your gang"><svg><use href="#gull"/></svg><svg><use href="#gull"/></svg><svg><use href="#gull"/></svg><svg><use href="#gull"/></svg><svg><use href="#gull"/></svg></div>
+  <div id="crew" aria-label="Presents your gulls want"><i><svg viewBox="0 0 24 24"><use href="#gull"/></svg></i><i><svg viewBox="0 0 24 24"><use href="#gull"/></svg></i><i><svg viewBox="0 0 24 24"><use href="#gull"/></svg></i><i><svg viewBox="0 0 24 24"><use href="#gull"/></svg></i><i><svg viewBox="0 0 24 24"><use href="#gull"/></svg></i></div>
   <div id="mid"><div id="todo"></div><div id="heave"><div></div></div></div>
-  <div id="clockbox"><b id="clock">2:30</b><div id="mood"></div></div>
+  <div id="clockbox"><div id="lives" role="img"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M10 1c7 6 8 14 4 21l-3 2v7H9v-7l-3-2C2 15 3 7 10 1Z"/></svg><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M10 1c7 6 8 14 4 21l-3 2v7H9v-7l-3-2C2 15 3 7 10 1Z"/></svg><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M10 1c7 6 8 14 4 21l-3 2v7H9v-7l-3-2C2 15 3 7 10 1Z"/></svg></div><div id="mood"></div></div>
 </div>
 <div id="guide"><b></b><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 34 24H6Z"/></svg></div>
 <div id="dream"><svg viewBox="0 0 120 92" aria-hidden="true"><path fill="#fff6e4" d="M60 4c30 0 54 14 54 34S90 72 60 72c-5 0-10 0-14-1L30 88l1-21C15 61 6 50 6 38 6 18 30 4 60 4Z"/><g transform="rotate(-14 60 38)"><rect x="24" y="30" width="72" height="24" rx="12" fill="#e0a04e"/><rect x="18" y="26" width="84" height="16" rx="8" fill="#c94f33"/><path d="M26 34q7-7 13 0t13 0 13 0 13 0 13 0" fill="none" stroke="#ffcf4d" stroke-width="4" stroke-linecap="round"/></g></svg></div>
@@ -31,7 +31,7 @@
 <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button>
 <div id="fps" hidden></div>
 <div id="hints" role="status"></div>
-<div id="title"><h1>Beach<br>Bandit</h1><div class="card"><p class="goal">Your chicks are hungry!</p><ol><li><b>1</b>Steal presents from the beach.</li><li><b>2</b>Give them to gulls at your nest. Each one joins you.</li><li><b>3</b>With five gulls, carry the giant cooler home. Lunch!</li></ol><button id="play">Start the heist</button><p id="bestline"></p></div></div>
+<div id="title"><h1>Beach<br>Bandit</h1><div class="card"><p class="goal">Your chicks are hungry!</p><ol><li><b>1</b>Trick people away from their things and take a present.</li><li><b>2</b>Bring it to your nest. The gull that wanted it joins you.</li><li><b>3</b>With five gulls, carry the giant cooler home. Lunch!</li></ol><button id="play">Start the heist</button><p id="bestline"></p></div></div>
 <div id="over" class="card" hidden><p id="rank"></p><div id="final">0</div><p id="record"></p><div id="tally"></div><button id="again">Play again</button></div>
 <div id="settings" class="sheet" hidden>
   <h2>Settings</h2>

@@ -10,7 +10,7 @@ const v = new THREE.Vector3(), dir = { x: 0, z: 0 };
 export class Person {
   readonly pos: THREE.Vector3; yaw: number; speed = 0; act: Act = 'stand'; actT = 0; gait = Math.random(); seed: number;
   /** what their eyes follow */ gaze: THREE.Vector3 | null = null;
-  splat = 0; splatHold = 0; /** height above the sand, when sitting on something */ lift = 0; readonly rig: HumanRig;
+  splat = 0; splatHold = 0; /** height above the sand, when sitting on something */ lift = 0; /** may go into the sea */ wade = false; readonly rig: HumanRig;
   private from = new HPose(); private blend = 1; private blendFor = 0.2; private blink = 1; private look = { y: 0, p: 0 };
   constructor(rig: HumanRig, x: number, z: number, yaw: number, seed: number) { this.rig = rig; this.pos = new THREE.Vector3(x, ground(x, z), z); this.yaw = yaw; this.seed = seed; }
   do(a: Act, blend = 0.2) { if (this.act === a) return; Object.assign(this.from, this.rig.pose); this.blend = 0; this.blendFor = blend; this.act = a; this.actT = 0; }
@@ -18,7 +18,7 @@ export class Person {
   /** Walk towards a point; returns the distance left. */
   goTo(x: number, z: number, speed: number, dt: number, near = 0.15): number {
     const dx = x - this.pos.x, dz = z - this.pos.z, l = Math.hypot(dx, dz); if (l < near) { this.speed = damp(this.speed, 0, 9, dt); return l; }
-    dir.x = dx / l; dir.z = dz / l; walkAround(this.pos, dir); const want = Math.atan2(dir.x, dir.z), d = wrap(want - this.yaw);
+    dir.x = dx / l; dir.z = dz / l; walkAround(this.pos, dir, this.wade); const want = Math.atan2(dir.x, dir.z), d = wrap(want - this.yaw);
     this.yaw += cl(d * 7, -5.5, 5.5) * dt; this.speed = damp(this.speed, speed * cl(Math.cos(d), 0.15, 1) * Math.min(1, 0.35 + l / 1.2), 5, dt);
     this.pos.x += Math.sin(this.yaw) * this.speed * dt; this.pos.z += Math.cos(this.yaw) * this.speed * dt; pushOut(this.pos, 0.28); return l;
   }
