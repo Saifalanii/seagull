@@ -1,34 +1,50 @@
 import * as THREE from 'three';
-import type { Game, GameEvent } from './Game.ts';
+import { view } from '../core/view.ts';
+import { ground, NEST, COOLER } from '../world/layout.ts';
+import { GANG, type Game, type GameEvent } from './Game.ts';
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
-const MOODS = ['', 'Lifeguard: strolling', 'Lifeguard: running', 'Lifeguard: furious'];
-/** Everything drawn as page elements: score, clock, belly, warnings and the two cards. */
+const MOODS = ['', 'Lifeguard strolling', 'Lifeguard running', 'Lifeguard furious'];
+const again = (el: HTMLElement | SVGElement, c: string) => { el.classList.remove(c); void (el as HTMLElement).getBoundingClientRect(); el.classList.add(c); };
+/** Everything drawn as page elements: the gang, what to do next, the clock, warnings and the end card. */
 export class Hud {
-  private v = new THREE.Vector3(); private pops: { el: HTMLElement; at: THREE.Vector3; t: number }[] = []; private shown = { score: 0, clock: '', belly: -1, mood: 0 }; private seen = 0; private warnT = 0;
-  private score = $('#score'); private clock = $('#clock'); private poop = $('#poop'); private threat = $('#threat'); private mood = $('#mood'); private flash = $('#flash'); say: (t: string) => void = () => {};
+  private v = new THREE.Vector3(); private pops: { el: HTMLElement; at: THREE.Vector3; t: number; big: boolean }[] = []; private shown = { clock: '', belly: -1, mood: 0, crew: '', todo: '' }; private warnT = 0;
+  private clock = $('#clock'); private poop = $('#poop'); private call = $('#call'); private threat = $('#threat'); private guide = $('#guide'); private guideText = $('#guide b'); private mood = $('#mood'); private flash = $('#flash'); private crew = $('#crew'); private todo = $('#todo'); private heave = $('#heave'); private bar = $('#heave div'); say: (t: string) => void = () => {};
   private readonly game: Game; private readonly camera: THREE.PerspectiveCamera;
   constructor(game: Game, camera: THREE.PerspectiveCamera) { this.game = game; this.camera = camera; }
-  pop(text: string, at: THREE.Vector3, cls = '') { const el = document.createElement('div'); el.className = 'pop ' + cls; el.textContent = text; $('#pops').append(el); this.pops.push({ el, at: at.clone().setY(at.y + 0.5), t: 0 }); if (this.pops.length > 8) this.pops.shift()!.el.remove(); }
+  pop(text: string, at: THREE.Vector3, cls = '') { const el = document.createElement('div'); el.className = 'pop ' + cls; el.textContent = text; $('#pops').append(el); this.pops.push({ el, at: at.clone().setY(at.y + 0.5), t: 0, big: cls.includes('big') }); if (this.pops.length > 8) this.pops.shift()!.el.remove(); }
   event(e: GameEvent) {
-    const p = this.pop.bind(this);
-    if (e.type === 'eat') p('Yum +' + e.n, e.at!, 'food'); if (e.type === 'steal') p(`${e.text![0].toUpperCase() + e.text!.slice(1)} +${e.n}`, e.at!, 'loot'); if (e.type === 'full') p('Full!', e.at!, 'bad');
-    if (e.type === 'splat') p(e.text === 'guard' ? 'Bullseye! +' + e.n : 'Splat! +' + e.n, e.at!, 'splat'); if (e.type === 'chain') p('Pile-up! +' + e.n, e.at!, 'splat'); if (e.type === 'hit') { p(e.n ? 'Dropped −' + e.n : 'Ouch!', e.at!, 'bad'); this.flash.classList.remove('go'); void this.flash.offsetWidth; this.flash.classList.add('go'); } if (e.type === 'duck') p('He ducked!', e.at!, 'bad'); if (e.type === 'miss') p('Missed!', e.at!, 'food');
-    if (e.type === 'empty') { this.say('Your belly is empty. Eat some food first.'); this.shake(); } if (e.type === 'needair') { this.say('Take off first, then aim with the circle.'); this.shake(); }
-    if (e.type === 'anger') this.say(e.n === 3 ? 'He has had enough. Survive the chase!' : 'The lifeguard is running now!'); if (e.type === 'windup') this.warnT = 0.75;
+    const p = this.pop.bind(this), name = (s: string) => s[0].toUpperCase() + s.slice(1);
+    switch (e.type) {
+      case 'eat': p('Yum!', e.at!, 'food'); break; case 'full': p('Belly full!', e.at!, 'bad'); break;
+      case 'steal': p(`${name(e.text!)}!`, e.at!, 'loot'); break; case 'hands': p('Full load. To the nest!', e.at!, 'bad'); break;
+      case 'bank': p(`${e.text === '1' ? 'Nest' : 'Nest ×' + e.text} +${e.n}`, e.at!, 'loot big'); break; case 'win': p(`Heist! +${e.n}`, e.at!, 'loot big'); break;
+      case 'splat': p(e.text === 'guard' ? 'Bullseye!' : 'Splat!', e.at!, ''); break; case 'chain': p('Pile-up!', e.at!, ''); break; case 'duck': p('He ducked!', e.at!, 'bad'); break; case 'miss': p('Missed!', e.at!, 'food'); break; case 'noticed': p('Hey, you!', e.at!, 'bad'); break;
+      case 'hit': p(e.n ? 'Dropped it all!' : 'Ouch!', e.at!, 'bad'); again(this.flash, 'go'); break;
+      case 'call': p('Get him!', e.at!, 'loot big'); break; case 'ready': this.say('The whole gang is here. Go for the cooler!'); break; case 'heave': this.say('Stay close while they lift!'); break;
+      case 'empty': this.say('Your belly is empty. Eat a snack first.'); again(this.poop, 'no'); break; case 'needair': this.say('Take off first, then aim with the circle.'); again(this.poop, 'no'); break;
+      case 'nogang': this.say(e.n ? 'Your gang is still regrouping.' : 'No gang yet. Bring loot to your nest.'); again(this.call, 'no'); break;
+      case 'anger': if (!this.game.cooler.lifting) this.say(e.n === 3 ? 'The lifeguard is furious!' : 'The lifeguard is running now!'); break; case 'windup': this.warnT = 0.75; break;
+    }
   }
-  private shake() { this.poop.classList.remove('no'); void this.poop.offsetWidth; this.poop.classList.add('no'); }
+  /** Puts a marker over a spot, or at the edge of the screen pointing to it. */
+  private point(el: HTMLElement, x: number, y: number, z: number, topMin: number, lift: number): boolean {
+    const W = view.w, H = view.h, v = this.v.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse), front = v.z < -0.2, vx = v.x, vy = v.y; v.applyMatrix4(this.camera.projectionMatrix); const inside = front && Math.abs(v.x) < 0.94 && Math.abs(v.y) < 0.9; let sx: number, sy: number, a = 0;
+    if (inside) { sx = (v.x * 0.5 + 0.5) * W; sy = Math.max(topMin, (-v.y * 0.5 + 0.5) * H - lift); a = Math.PI; } else { a = Math.atan2(vx, front ? vy : -Math.abs(vy) - 0.6); const k = Math.min((W * 0.36) / Math.abs(Math.sin(a) || 1e-3), (H * 0.27) / Math.abs(Math.cos(a) || 1e-3)); sx = W / 2 + Math.sin(a) * k; sy = H * 0.47 - Math.cos(a) * k; }
+    el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`; el.style.setProperty('--a', a.toFixed(2) + 'rad'); el.classList.toggle('over', inside); return inside;
+  }
   update(dt: number) {
-    const g = this.game, s = this.shown; document.body.dataset.phase = g.phase;
-    if (s.score !== g.score) { const d = g.score - s.score; s.score = Math.abs(d) < 6 ? g.score : Math.round(s.score + d * Math.min(1, dt * 12)); this.score.textContent = String(s.score); }
+    const g = this.game, s = this.shown, play = g.phase === 'play'; document.body.dataset.phase = g.phase;
     const t = Math.ceil(g.time), c = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; if (c !== s.clock) { s.clock = c; this.clock.textContent = c; this.clock.classList.toggle('late', t <= 30); }
-    if (s.belly !== g.belly) { s.belly = g.belly; this.poop.dataset.n = String(g.belly); } this.poop.classList.toggle('hot', g.aim.on && g.aim.hot); this.poop.classList.toggle('ready', g.aim.on);
+    if (s.belly !== g.belly) { s.belly = g.belly; this.poop.dataset.n = String(g.belly); } this.poop.classList.toggle('hot', g.aim.on && g.aim.hot); this.poop.classList.toggle('ready', g.aim.on); this.call.classList.toggle('ready', g.ready > 0 && !g.cooler.lifting);
     if (s.mood !== g.anger) { s.mood = g.anger; this.mood.textContent = MOODS[g.anger]; this.mood.dataset.n = String(g.anger); }
-    // an arrow at the screen edge when he is out of view and after you
-    this.warnT -= dt; const W = innerWidth, H = innerHeight, P = g.guard.pos, v = this.v.set(P.x, P.y + 2.05, P.z).applyMatrix4(this.camera.matrixWorldInverse), front = v.z < -0.2; const vx = v.x, vy = v.y; v.applyMatrix4(this.camera.projectionMatrix); const inside = front && Math.abs(v.x) < 0.98 && Math.abs(v.y) < 0.95, on = g.phase === 'play' && !['patrol', 'slip', 'dazed'].includes(g.guardState) && (!inside || this.warnT > 0);
-    this.threat.classList.toggle('on', on); this.threat.classList.toggle('now', this.warnT > 0); this.threat.classList.toggle('over', inside);
-    if (on) { let x: number, y: number, a = 0; if (inside) { x = (v.x * 0.5 + 0.5) * W; y = Math.max(120, (-v.y * 0.5 + 0.5) * H - 34); } else { a = Math.atan2(vx, front ? vy : -Math.abs(vy) - 0.6); const k = Math.min((W / 2 - 38) / Math.abs(Math.sin(a) || 1e-3), (H * 0.27) / Math.abs(Math.cos(a) || 1e-3)); x = W / 2 + Math.sin(a) * k; y = H * 0.44 - Math.cos(a) * k; } this.threat.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; this.threat.style.setProperty('--a', a.toFixed(2) + 'rad'); }
-    for (let i = this.pops.length - 1; i >= 0; i--) { const q = this.pops[i]; q.t += dt; if (q.t > 1.15) { q.el.remove(); this.pops.splice(i, 1); continue; } const w = this.v.copy(q.at); w.y += q.t * 0.55; w.project(this.camera); const behind = w.z > 1; q.el.style.opacity = behind ? '0' : String(Math.min(1, (1.15 - q.t) * 3)); q.el.style.transform = `translate(${Math.min(W - 84, Math.max(84, (w.x * 0.5 + 0.5) * W)).toFixed(1)}px,${((-cl(w.y) * 0.5 + 0.5) * H).toFixed(1)}px) translate(-50%,-50%) scale(${(q.t < 0.12 ? 0.6 + q.t * 5 : Math.max(1, 1.2 - (q.t - 0.12) * 2)).toFixed(2)})`; }
+    let crew = ''; for (let i = 0; i < GANG; i++) { const m = g.mates[i]; crew += !m ? '-' : m.state === 'follow' || m.state === 'haul' ? 'i' : 'a'; }
+    if (crew !== s.crew) { [...this.crew.children].forEach((el, i) => { el.classList.toggle('in', crew[i] === 'i'); el.classList.toggle('away', crew[i] === 'a'); if (crew[i] === 'i' && s.crew[i] !== 'i') again(el as SVGElement, 'new'); }); this.crew.classList.toggle('full', crew === 'iiiii'); s.crew = crew; }
+    const need = GANG - g.mates.length, aim = g.aimFor, todo = !play ? '' : aim === 'steal' ? (g.bag.length ? `Steal more, or fly home (${g.bag.length} of 3)` : `Steal belongings: ${need} more`) : aim === 'nest' ? 'Fly the loot to your nest' : aim === 'cooler' ? 'Get to the cooler!' : aim === 'heave' ? 'Heave! Stay close' : 'Wait for your gang to return';
+    if (todo !== s.todo) { s.todo = todo; this.todo.textContent = todo; this.todo.classList.toggle('go', aim === 'cooler' || aim === 'heave'); } this.heave.classList.toggle('on', g.cooler.lifting); this.bar.style.transform = `scaleX(${g.cooler.k.toFixed(3)})`;
+    const nest = aim === 'nest' || (aim === 'steal' && g.bag.length > 0), cool = aim === 'cooler', on2 = play && (nest || cool); this.guide.classList.toggle('on', on2); if (on2) { const w = nest ? 'Nest' : 'Cooler'; if (this.guideText.textContent !== w) this.guideText.textContent = w; nest ? this.point(this.guide, NEST.x, NEST.y + 0.7, NEST.z, 78, 22) : this.point(this.guide, COOLER.x, ground(COOLER.x, COOLER.z) + 1.1, COOLER.z, 78, 22); }
+    this.warnT -= dt; const P = g.guard.pos, inside = this.point(this.threat, P.x, P.y + 2.05, P.z, 70, 22), on = play && !['patrol', 'slip', 'dazed', 'swarmed'].includes(g.guardState) && (!inside || this.warnT > 0);
+    this.threat.classList.toggle('on', on); this.threat.classList.toggle('now', this.warnT > 0);
+    const W = view.w, H = view.h; for (let i = this.pops.length - 1; i >= 0; i--) { const q = this.pops[i], life = q.big ? 1.8 : 1.15; q.t += dt; if (q.t > life) { q.el.remove(); this.pops.splice(i, 1); continue; } const w = this.v.copy(q.at); w.y += q.t * 0.55; w.project(this.camera); q.el.style.opacity = w.z > 1 ? '0' : String(Math.min(1, (life - q.t) * 3)); q.el.style.transform = `translate(${Math.min(W - 90, Math.max(90, (w.x * 0.5 + 0.5) * W)).toFixed(1)}px,${Math.min(H - 40, Math.max(70, (-w.y * 0.5 + 0.5) * H)).toFixed(1)}px) translate(-50%,-50%) scale(${(q.t < 0.12 ? 0.6 + q.t * 5 : Math.max(1, 1.2 - (q.t - 0.12) * 2)).toFixed(2)})`; }
   }
-  over(best: number, record: boolean) { const g = this.game, t = g.tally; $('#final').textContent = String(g.score); $('#record').textContent = record ? 'New best!' : `Best ${best}`; $('#rank').textContent = g.score >= 2200 ? 'Legend of the cove' : g.score >= 1300 ? 'Master thief' : g.score >= 600 ? 'Beach bandit' : 'Chip chaser'; const row = (a: string, b: string | number) => `<div><span>${a}</span><b>${b}</b></div>`; $('#tally').innerHTML = row('Belongings taken', t.loot) + row('Snacks eaten', t.food) + row('Direct hits', t.splats) + row('Times you were hit', t.hits); }
+  over(best: number, record: boolean) { const g = this.game, t = g.tally, n = g.mates.length; $('#final').textContent = String(g.score); $('#record').textContent = record && g.score ? 'New best!' : `Best ${best}`; $('#rank').textContent = g.won ? `Day ${g.day}: you stole the cooler!` : n === GANG ? 'So close! He ate your lunch.' : `He kept the cooler. ${GANG - n} more gull${GANG - n === 1 ? '' : 's'} needed.`; const row = (a: string, b: string | number) => `<div><span>${a}</span><b>${b}</b></div>`; $('#tally').innerHTML = (g.won ? row('Time to spare', this.shown.clock) : row('Gang', `${n} of ${GANG}`)) + row('Loot in the nest', t.loot) + row('Direct hits', t.splats) + row('Times you were hit', t.hits); }
 }
-const cl = (x: number) => Math.min(0.86, Math.max(-0.86, x));

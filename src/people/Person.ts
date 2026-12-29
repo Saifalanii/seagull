@@ -10,7 +10,7 @@ const v = new THREE.Vector3(), dir = { x: 0, z: 0 };
 export class Person {
   readonly pos: THREE.Vector3; yaw: number; speed = 0; act: Act = 'stand'; actT = 0; gait = Math.random(); seed: number;
   /** what their eyes follow */ gaze: THREE.Vector3 | null = null;
-  splat = 0; splatHold = 0; readonly rig: HumanRig;
+  splat = 0; splatHold = 0; /** height above the sand, when sitting on something */ lift = 0; readonly rig: HumanRig;
   private from = new HPose(); private blend = 1; private blendFor = 0.2; private blink = 1; private look = { y: 0, p: 0 };
   constructor(rig: HumanRig, x: number, z: number, yaw: number, seed: number) { this.rig = rig; this.pos = new THREE.Vector3(x, ground(x, z), z); this.yaw = yaw; this.seed = seed; }
   do(a: Act, blend = 0.2) { if (this.act === a) return; Object.assign(this.from, this.rig.pose); this.blend = 0; this.blendFor = blend; this.act = a; this.actT = 0; }
@@ -36,7 +36,7 @@ export class Person {
     this.blink -= dt; if (this.blink < 0) this.blink = 1.4 + Math.random() * 3.2; if (this.blink < 0.14) p.lid = Math.max(p.lid, 0.35 * Math.sin((this.blink / 0.14) * Math.PI) * 1.4 - 0.15);
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt / this.blendFor); const k = sm(0, 1, this.blend); for (const c of HCHANNELS) p[c] = this.from[c] + (p[c] - this.from[c]) * k; }
     if (this.splatHold > 0) this.splatHold -= dt; else this.splat = Math.max(0, this.splat - dt / 0.8); this.rig.splat = damp(this.rig.splat, this.splat, 22, dt);
-    this.pos.y = damp(this.pos.y, ground(this.pos.x, this.pos.z), 14, dt);
+    this.pos.y = damp(this.pos.y, ground(this.pos.x, this.pos.z) + this.lift, 14, dt);
     this.rig.apply(); const m = this.rig.mesh; m.position.copy(this.pos); m.rotation.y = this.yaw; m.updateMatrixWorld(true);
   }
 }

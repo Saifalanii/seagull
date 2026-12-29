@@ -70,3 +70,8 @@ export const PALMS: Palm[] = [
 ];
 /** x, z and half-size of the boulders on the headlands */
 export const ROCKS: [number, number, [number, number, number]][] = [[-24, -11, [2.6, 2.2, 2]], [-27.5, -14, [3.4, 3.4, 2.8]], [-22, -15.5, [1.5, 1.1, 1.3]], [-29.5, -8, [3, 3, 2.6]], [25, -10.5, [2.8, 2.5, 2.3]], [28.5, -14, [3.6, 3.8, 3]], [22.6, -14.4, [1.3, 1.0, 1.5]], [30.5, -7, [3, 2.8, 3]], [-20.2, -9.7, [0.8, 0.6, 0.7]], [21, -9.4, [0.7, 0.55, 0.8]], [-32, 1, [2.4, 2.2, 2.6]], [32, 2, [2.6, 2.4, 2.2]]];
+
+/** the bandit's nest, on the roof of the lifeguard's own tower */
+export const NEST = { x: -13.66, z: -3.89, y: ground(-13.5, -3.6) + 3.62 };
+/** where the big picnic cooler stands */
+export const COOLER = { x: 2.1, z: -4.3, r: 0.85, h: 1.0 };

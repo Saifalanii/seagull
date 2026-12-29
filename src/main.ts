@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Stage } from './core/Stage.ts';
 import { loadBaked } from './core/assets.ts';
 import { shared, surface } from './core/materials.ts';
+import { view } from './core/view.ts';
 import { load, store } from './core/save.ts';
 import { setRocks } from './world/physics.ts';
 import { World } from './world/World.ts';
@@ -15,13 +16,14 @@ import { Controls } from './input/Controls.ts';
 import { HumanRig, PEOPLE_COLOR } from './people/HumanRig.ts';
 import { CAST, type Cast } from './people/rig.ts';
 import { Game } from './game/Game.ts';
+import { Gang } from './game/Gang.ts';
 import { Marks } from './game/Marks.ts';
 import { Hud } from './game/Hud.ts';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const save = load(), test = new URLSearchParams(location.search).has('test');
 
-const STILL = { x: 0, y: 0, fly: false, land: true };
+const STILL = { x: 0, y: 0, fly: false, land: true }, AWAY = { x: 0, y: 0.6, fly: false, land: false }, HOVER = { x: 0, y: 0, fly: false, land: false };
 async function start() {
   const canvas = $<HTMLCanvasElement>('#view'), stage = new Stage(canvas), { renderer, scene, camera } = stage;
   const tl = new THREE.TextureLoader(), tex = async (n: string, wrap = true) => { const t = await tl.loadAsync(`assets/${n}.png`); if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; };
@@ -35,7 +37,8 @@ async function start() {
   const skin = surface({ name: 'people', side: THREE.DoubleSide, seeThrough: true, color: PEOPLE_COLOR }), stuff = surface({ name: 'items', side: THREE.DoubleSide });
   const people = Object.fromEntries(CAST.map((c, i) => { const r = new HumanRig(cast[i].geometry[c], skin, cast[i].geometry.shade); r.mesh.receiveShadow = true; return [c, r]; })) as Record<Cast, HumanRig>;
   const game = new Game(body, people, items.geometry, stuff), marks = new Marks(scene, items.geometry.splat, stuff), hud = new Hud(game, camera); scene.add(game.group);
-  const controls = new Controls(document.body); controls.onPoop = () => { game.poop(); }; controls.onLook = (x, y) => cam.drag(x, y, save.look);
+  const gang = new Gang(scene, game, gullData.geometry.mate, gullData.meta.fold, items.geometry, stuff);
+  const controls = new Controls(document.body); controls.onPoop = () => { game.poop(); }; controls.onCall = () => { game.call(); }; controls.onLook = (x, y) => cam.drag(x, y, save.look);
 
   const v = new THREE.Vector3(), pos = new THREE.Vector3();
   body.onEvent = (e, k) => {
@@ -50,7 +53,7 @@ async function start() {
 
   // ---------- size and adaptive resolution ----------
   let ratio = 1; const cap = () => Math.min(devicePixelRatio || 1, save.quality === 'low' ? 1.25 : 2);
-  const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  const resize = () => { view.update($('#game')); renderer.setPixelRatio(ratio); renderer.setSize(view.w, view.h, false); camera.aspect = view.w / view.h; camera.updateProjectionMatrix(); };
   ratio = cap(); resize(); addEventListener('resize', resize);
   let slow = 0, quick = 0, avg = 16.7, best = 100;
   const adapt = (ms: number) => {
@@ -61,28 +64,32 @@ async function start() {
   };
 
   // ---------- small UI ----------
-  const hints = $('#hints'); let sayT = 0; const say = (t: string) => { hints.dataset.show = 'say'; hints.textContent = t; clearTimeout(sayT); sayT = window.setTimeout(hint, 2600); };
-  const hint = () => { const n = !save.seen.move ? 'move' : !save.seen.fly ? 'fly' : !save.seen.land ? 'land' : !save.seen.grab ? 'grab' : !save.seen.aim ? 'aim' : !save.seen.look ? 'look' : ''; hints.dataset.show = n; hints.textContent = n === 'move' ? 'Left thumb moves you, on foot and in the air.' : n === 'fly' ? 'Tap Fly to take off.' : n === 'land' ? 'Let go to hover. Tap Land to come down.' : n === 'grab' ? 'Walk over ringed things to steal them.' : n === 'aim' ? 'Eat, fly over the lifeguard, tap the drop when the circle turns red.' : n === 'look' ? 'Drag on the right to look around.' : ''; };
+  const hints = $('#hints'); let sayT = 0; const say = (t: string) => { hints.dataset.show = 'say'; hints.textContent = t; clearTimeout(sayT); sayT = window.setTimeout(() => { hints.dataset.show = tip = ''; hint(); }, 2600); };
+  // one tip at a time, when it is useful; the line at the top says what to do next
+  const TIPS: [keyof typeof save.seen, string, () => boolean][] = [['move', 'Left thumb moves you, on foot and in the air.', () => true], ['fly', 'Tap Fly to take off.', () => true], ['land', 'Let go to hover. Tap Land to swoop down on something.', () => body.mode === 'air'], ['bank', 'Loot only counts once it is in your nest, up on the tower.', () => game.bag.length > 0], ['aim', 'Fly over the lifeguard and tap Drop when the circle turns red.', () => game.belly > 0 && !game.bag.length], ['call', 'In trouble? Tap Call and your gang will mob the lifeguard.', () => game.ready > 0 && game.ready < 5 && game.sees > 3], ['look', 'Drag on the right to look around.', () => game.mates.length > 0]];
+  let tip = ''; const hint = () => { if (hints.dataset.show === 'say') return; const n = TIPS.find(([k, , when]) => !save.seen[k] && when()); if ((n?.[0] ?? '') === tip) return; tip = n?.[0] ?? ''; hints.dataset.show = tip; if (n) hints.textContent = n[1]; };
   hud.say = say;
   game.onEvent = (e) => {
     hud.event(e); const at = e.at;
-    if (e.type === 'eat') { anim.gulp(); fx.puff(at!, 3, 0.4); learn('grab'); } if (e.type === 'steal') { fx.puff(at!, 5, 0.6); learn('grab'); } if (e.type === 'hit') { fx.feathers(at!, 9); cam.bump(1.6); } if (e.type === 'splat') { fx.goo(at!, 14); cam.bump(0.4); learn('aim'); } if (e.type === 'burst' || e.type === 'duck') fx.goo(at!, 7); if (e.type === 'chain') { fx.puff(at!, 16, 1.6); cam.bump(0.8); } if (e.type === 'miss') fx.puff(at!, 5, 0.6);
-    if (e.type === 'end') { const rec = game.score > save.best; save.best = Math.max(save.best, game.score); store(save); hud.over(save.best, rec); setTimeout(() => { $('#over').hidden = false; }, 900); }
+    if (e.type === 'eat') { anim.gulp(); fx.puff(at!, 3, 0.4); } if (e.type === 'steal') fx.puff(at!, 5, 0.6); if (e.type === 'bank') { learn('bank'); gang.fed(); fx.feathers(at!, 4); } if (e.type === 'call') { learn('call'); anim.play('squawk'); } if (e.type === 'win') { fx.puff(at!, 18, 2); cam.bump(1.5); } if (e.type === 'hit') { fx.feathers(at!, 9); cam.bump(1.6); } if (e.type === 'splat') { fx.goo(at!, 14); cam.bump(0.4); learn('aim'); } if (e.type === 'burst' || e.type === 'duck') fx.goo(at!, 7); if (e.type === 'chain') { fx.puff(at!, 16, 1.6); cam.bump(0.8); } if (e.type === 'miss') fx.puff(at!, 5, 0.6);
+    if (e.type === 'end') { $('#again').textContent = game.won ? `On to day ${game.day + 1}` : 'Try again'; const rec = game.score > save.best; save.best = Math.max(save.best, game.score); store(save); hud.over(save.best, rec); setTimeout(() => { if (game.phase === 'over') $('#over').hidden = false; }, game.won ? 4200 : 2600); }
   };
-  const begin = () => { $('#title').hidden = $('#over').hidden = true; body.reset(); cam.reset(body); game.start(); hint(); }; $('#play').onclick = $('#again').onclick = begin; $('#bestline').textContent = save.best ? `Best haul ${save.best}` : '';
-  const learn = (w: keyof typeof save.seen) => { if (save.seen[w]) return; save.seen[w] = true; store(save); setTimeout(hint, 1200); };
-  controls.onFirst = (w) => { if (save.seen[w]) return; save.seen[w] = true; store(save); setTimeout(hint, 1400); }; hint();
+  const begin = () => { $('#title').hidden = $('#over').hidden = true; body.reset(); cam.reset(body); game.start(game.phase === 'over' && game.won ? game.day + 1 : 1); if (game.day > 1) say(`Day ${game.day}: new cooler, quicker lifeguard.`); }; $('#play').onclick = $('#again').onclick = begin; $('#bestline').textContent = save.best ? `Best haul ${save.best}` : '';
+  const learn = (w: keyof typeof save.seen) => { if (save.seen[w]) return; save.seen[w] = true; store(save); };
+  controls.onFirst = (w) => { if (save.seen[w]) return; save.seen[w] = true; store(save); }; setInterval(hint, 400);
   const sheet = $('#settings'), fps = $('#fps'); $('#gear').onclick = () => { sheet.hidden = !sheet.hidden; }; $('#close').onclick = () => { sheet.hidden = true; };
-  const q = $<HTMLSelectElement>('#quality'), lk = $<HTMLInputElement>('#look'), sf = $<HTMLInputElement>('#showfps'); q.value = save.quality; lk.value = String(save.look); sf.checked = save.fps; fps.hidden = !save.fps;
-  q.onchange = () => { save.quality = q.value as any; ratio = cap(); resize(); store(save); }; lk.oninput = () => { save.look = +lk.value; store(save); }; sf.onchange = () => { save.fps = sf.checked; fps.hidden = !save.fps; store(save); };
+  const seg = (id: string, get: () => string, set: (v: string) => void) => { const all = [...document.querySelectorAll<HTMLButtonElement>(id + ' button')], show = () => all.forEach((b) => b.classList.toggle('sel', b.dataset.v === get())); for (const b of all) b.onclick = () => { set(b.dataset.v!); store(save); show(); }; show(); };
+  seg('#quality', () => save.quality, (v) => { save.quality = v as any; ratio = cap(); resize(); }); seg('#look', () => String(save.look), (v) => { save.look = +v; }); fps.hidden = !save.fps; seg('#showfps', () => (save.fps ? '1' : ''), (v) => { save.fps = !!v; fps.hidden = !v; });
 
   // ---------- loop: fixed-step movement, interpolated drawing ----------
   const H = 1 / 120; let acc = 0, last = 0, time = 0, frames = 0, fpsT = 0, lost = false;
+  /** A set-piece view of a spot, pushed left so a card fits on the right. */
+  const frame3 = (x: number, y: number, z: number, a: number, el: number, d: number, left: number) => { camera.position.set(x + Math.sin(a) * Math.cos(el) * d, y + Math.sin(el) * d, z + Math.cos(a) * Math.cos(el) * d); camera.up.set(0, 1, 0); const lx = Math.cos(a) * left, lz = -Math.sin(a) * left; camera.position.x += lx; camera.position.z += lz; camera.lookAt(x + lx, y, z + lz); camera.updateMatrixWorld(); };
   const tick = (dt: number) => {
-    time += dt; acc += dt; while (acc >= H) { body.step(H, game.phase === 'play' ? controls.state : STILL, cam.yaw); acc -= H; }
+    time += dt; acc += dt; while (acc >= H) { body.step(H, game.phase === 'play' ? controls.state : game.phase === 'over' && game.won ? (game.overT < 5.5 ? AWAY : HOVER) : STILL, game.phase === 'over' && game.won ? Math.PI : cam.yaw); acc -= H; }
     const a = acc / H, dy = Math.atan2(Math.sin(body.yaw - body.prevYaw), Math.cos(body.yaw - body.prevYaw)), yaw = body.prevYaw + dy * a; pos.lerpVectors(body.prev, body.pos, a);
     document.body.classList.toggle('air', body.mode === 'air'); rig.mesh.position.copy(pos); rig.mesh.rotation.y = yaw; rig.mesh.updateMatrixWorld(); anim.update(dt, pos, yaw);
-    cam.update(dt, body, pos, yaw); if (game.phase === 'title') { const a = yaw + 0.55 + Math.sin(time * 0.25) * 0.35; camera.position.set(pos.x + Math.sin(a) * 2.9, pos.y + 0.6, pos.z + Math.cos(a) * 2.9); camera.up.set(0, 1, 0); camera.lookAt(pos.x, pos.y + 0.5, pos.z); camera.updateMatrixWorld(); } world.update(time, camera); fx.update(dt); game.update(dt); marks.update(game, dt, pos); game.beak.visible = game.beakShown; anim.beakOpen += ((game.beakShown ? 0.28 : 0) - anim.beakOpen) * Math.min(1, dt * 14); if (game.beakShown) { rig.jointWorld('head', game.beak.position); const f = v.set(0, -0.03, 0.27).applyMatrix4(rig.headMatrix()); game.beak.position.copy(f); game.beak.rotation.set(0, yaw + 1.57, 0); game.beak.scale.setScalar(0.85); }
+    cam.update(dt, body, pos, yaw); if (game.phase === 'title') { const a = yaw + 0.55 + Math.sin(time * 0.25) * 0.35; frame3(pos.x, pos.y + 0.42, pos.z, a, 0.1, 2.5, 0.55); } else if (game.phase === 'over' && !game.won && game.overT > 0.5) { const c = game.cooler; frame3(c.pos.x, c.pos.y + 1.25, c.pos.z, c.yaw + 0.35 + Math.sin(time * 0.3) * 0.15, 0.08, 4.2, 0.9); } world.update(time, camera); fx.update(dt); game.update(dt); gang.update(dt, pos, yaw, rig); marks.update(game, dt, pos); game.beak.visible = game.beakShown; anim.beakOpen += ((game.beakShown ? 0.28 : 0) - anim.beakOpen) * Math.min(1, dt * 14); if (game.beakShown) { rig.jointWorld('head', game.beak.position); const f = v.set(0, -0.03, 0.27).applyMatrix4(rig.headMatrix()); game.beak.position.copy(f); game.beak.rotation.set(0, yaw + 1.57, 0); game.beak.scale.setScalar(0.85); }
   };
   const draw = () => { renderer.info.reset(); shared.uGullFeet.value = pos.y + 0.03; shared.uGullView.value.copy(pos).setY(pos.y + 0.4).applyMatrix4(camera.matrixWorldInverse); stage.renderGullShadow(v.copy(pos).setY(pos.y + 0.35)); stage.renderFolkShadow(v.set(pos.x + Math.sin(cam.yaw) * 7, 0.5, pos.z + Math.cos(cam.yaw) * 7)); renderer.render(scene, camera); };
   const frame = (t: number) => {
@@ -94,7 +101,7 @@ async function start() {
   canvas.addEventListener('webglcontextrestored', () => location.reload());
   tick(0.016); await renderer.compileAsync(scene, camera); draw();
   $('#load').classList.add('gone'); document.body.classList.add('ready');
-  if (new URLSearchParams(location.search).has('probe')) (window as any).probe = { body, cam, game };
-  if (test) (window as any).game = { body, anim, cam, controls, tick, draw, renderer, rig, stage, fx, close: (yaw: number, el: number, d: number, y = 0.4) => { const a = body.yaw + yaw; camera.position.set(pos.x + Math.sin(a) * Math.cos(el) * d, pos.y + y + Math.sin(el) * d, pos.z + Math.cos(a) * Math.cos(el) * d); camera.up.set(0, 1, 0); camera.lookAt(pos.x, pos.y + y, pos.z); camera.updateMatrixWorld(); draw(); }, world, THREE, G: game, begin, hud, ready: true, run: (s: number) => { for (let i = 0; i < s * 60; i++) { tick(1 / 60); hud.update(1 / 60); } draw(); } }; else requestAnimationFrame(frame);
+  if (new URLSearchParams(location.search).has('probe')) (window as any).probe = { body, cam, game, renderer };
+  if (test) (window as any).game = { body, anim, cam, controls, tick, draw, renderer, rig, stage, fx, close: (yaw: number, el: number, d: number, y = 0.4) => { const a = body.yaw + yaw; camera.position.set(pos.x + Math.sin(a) * Math.cos(el) * d, pos.y + y + Math.sin(el) * d, pos.z + Math.cos(a) * Math.cos(el) * d); camera.up.set(0, 1, 0); camera.lookAt(pos.x, pos.y + y, pos.z); camera.updateMatrixWorld(); draw(); }, world, THREE, G: game, gang, begin, hud, view, ready: true, run: (s: number) => { for (let i = 0; i < s * 60; i++) { tick(1 / 60); hud.update(1 / 60); } draw(); } }; else requestAnimationFrame(frame);
 }
 start().catch((e) => { console.error(e); $('#load').classList.remove('gone'); $('#msg').textContent = 'The beach could not load. Please update Safari or try again.'; });

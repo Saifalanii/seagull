@@ -1,25 +1,27 @@
+import { view } from '../core/view.ts';
 import type { GullInput } from '../gull/GullBody.ts';
 
 /** Floating stick on the left; fly/land, drop and look-drag on the right. Keyboard and mouse work too. */
 export class Controls {
   readonly state: GullInput = { x: 0, y: 0, fly: false, land: false };
-  onLook: (dx: number, dy: number) => void = () => {}; onFirst: (what: 'move' | 'fly' | 'look' | 'aim') => void = () => {}; onPoop: () => void = () => {};
+  onLook: (dx: number, dy: number) => void = () => {}; onFirst: (what: 'move' | 'fly' | 'look' | 'aim') => void = () => {}; onPoop: () => void = () => {}; onCall: () => void = () => {};
   private stick: { id: number; x: number; y: number } | null = null; private lookId = -1; private lx = 0; private ly = 0; private flyId = -1; private keys = new Set<string>();
   private base: HTMLElement; private knob: HTMLElement; private fly: HTMLElement;
   constructor(root: HTMLElement) {
     this.base = root.querySelector('#stick')!; this.knob = root.querySelector('#knob')!; this.fly = root.querySelector('#fly')!;
-    const pad = root.querySelector<HTMLElement>('#pad')!, R = 40;
+    const pad = root.querySelector<HTMLElement>('#pad')!, R = 44;
     this.fly.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (this.flyId >= 0) return; this.flyId = e.pointerId; this.fly.setPointerCapture(e.pointerId); this.state.fly = true; this.fly.classList.add('on'); this.onFirst('fly'); });
-    const poop = root.querySelector<HTMLElement>('#poop')!; poop.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); poop.classList.add('on'); this.onPoop(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) poop.addEventListener(t, () => poop.classList.remove('on'));
-    addEventListener('keydown', (e) => { if (e.code === 'KeyQ' && !e.repeat) this.onPoop(); });
+    const button = (id: string, act: () => void) => { const b = root.querySelector<HTMLElement>(id)!; b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); act(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) b.addEventListener(t, () => b.classList.remove('on')); };
+    button('#poop', () => this.onPoop()); button('#call', () => this.onCall());
+    addEventListener('keydown', (e) => { if (e.repeat) return; if (e.code === 'KeyQ') this.onPoop(); if (e.code === 'KeyE') this.onCall(); });
     const flyUp = (e: PointerEvent) => { if (e.pointerId === this.flyId) { this.flyId = -1; this.state.fly = false; this.fly.classList.remove('on'); } };
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) this.fly.addEventListener(t, flyUp);
     // a thumb resting on the button can still nudge the view
     pad.addEventListener('pointerdown', (e) => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {}
-      const left = e.clientX < innerWidth * 0.55 && e.clientY > innerHeight * 0.16 && e.pointerType !== 'mouse';
-      if (left && !this.stick) { const x = Math.max(R + 12, e.clientX), y = Math.min(innerHeight - R - 14, e.clientY); this.stick = { id: e.pointerId, x, y }; this.base.style.transform = `translate(${x}px,${y}px)`; this.base.classList.add('on'); this.move(e.clientX, e.clientY, R); }
-      else if (this.lookId < 0) { this.lookId = e.pointerId; this.lx = e.clientX; this.ly = e.clientY; } });
-    pad.addEventListener('pointermove', (e) => { if (this.stick?.id === e.pointerId) this.move(e.clientX, e.clientY, R); else if (e.pointerId === this.lookId) { this.onLook(e.clientX - this.lx, e.clientY - this.ly); this.lx = e.clientX; this.ly = e.clientY; this.onFirst('look'); } });
+      const [ex, ey] = view.at(e.clientX, e.clientY), left = ex < view.w * 0.45 && ey > view.h * 0.18 && e.pointerType !== 'mouse';
+      if (left && !this.stick) { const x = Math.max(R + 12, ex), y = Math.min(view.h - R - 14, ey); this.stick = { id: e.pointerId, x, y }; this.base.style.transform = `translate(${x}px,${y}px)`; this.base.classList.add('on'); this.move(ex, ey, R); }
+      else if (this.lookId < 0) { this.lookId = e.pointerId; this.lx = ex; this.ly = ey; } });
+    pad.addEventListener('pointermove', (e) => { const [ex, ey] = view.at(e.clientX, e.clientY); if (this.stick?.id === e.pointerId) this.move(ex, ey, R); else if (e.pointerId === this.lookId) { this.onLook(ex - this.lx, ey - this.ly); this.lx = ex; this.ly = ey; this.onFirst('look'); } });
     const up = (e: PointerEvent) => { if (this.stick?.id === e.pointerId) { this.stick = null; this.state.x = this.state.y = 0; this.base.classList.remove('on', 'run'); this.knob.style.transform = ''; this.base.style.transform = ''; } if (e.pointerId === this.lookId) this.lookId = -1; };
     for (const t of ['pointerup', 'pointercancel'] as const) pad.addEventListener(t, up);
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space') { e.preventDefault(); this.state.fly = true; this.fly.classList.add('on'); } this.fromKeys(); });

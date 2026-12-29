@@ -191,6 +191,7 @@ export class GullRig {
   }
 
   headMatrix(out = new M4()) { return out.multiplyMatrices(this.mesh.matrixWorld, this.joints[JI.head]); }
+  private jm = new M4(); jointMatrix(name: string) { return this.jm.multiplyMatrices(this.mesh.matrixWorld, this.joints[JI[name]]); }
   /** World-space position of a joint, for effects and the camera. */
   jointWorld(name: string, out: Vec) { return out.setFromMatrixPosition(this.joints[JI[name]]).applyMatrix4(this.mesh.matrixWorld); }
 }

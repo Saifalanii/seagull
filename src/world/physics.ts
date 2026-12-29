@@ -1,4 +1,4 @@
-import { ground, PROPS, PALMS, ROCKS, WORLD_R, SEA } from './layout.ts';
+import { ground, PROPS, PALMS, ROCKS, WORLD_R, SEA, NEST, COOLER } from './layout.ts';
 
 export const CANOPY_R = 1.32, CANOPY_TOP = 2.5;
 interface Disc { x: number; z: number; r: number; top: number }
@@ -19,6 +19,10 @@ for (const p of PROPS) {
   else if (p.r) disc(p.r, p.h ?? 1);
 }
 for (const p of PALMS) discs.push({ x: p.at[0], z: p.at[1], r: 0.22 * p.s, top: ground(...p.at) + 2.2 * p.s });
+
+perches.push({ x: NEST.x, z: NEST.z, r: 0.72, y: () => NEST.y + 0.2, base: 0, thick: 0.6 });
+/** the cooler can be carried off, so it gets its own entry */
+export const coolerDisc: Disc = { x: COOLER.x, z: COOLER.z, r: COOLER.r, top: ground(COOLER.x, COOLER.z) + COOLER.h }; discs.push(coolerDisc);
 
 let rockCell = 0.3, rockH: Record<string, number> = {};
 export function setRocks(m: { cell: number; h: Record<string, number> }) { rockCell = m.cell; rockH = m.h; }

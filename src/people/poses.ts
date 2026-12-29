@@ -3,7 +3,7 @@ const TAU = Math.PI * 2, REST = new HPose();
 export const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const sm = (a: number, b: number, x: number) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const { sin, cos, PI } = Math;
-export type Act = 'stand' | 'hips' | 'walk' | 'run' | 'throw' | 'whistle' | 'slip' | 'wipe' | 'fist' | 'grab' | 'panic' | 'lie' | 'sit' | 'lounge' | 'hold' | 'gasp' | 'search' | 'duck';
+export type Act = 'stand' | 'hips' | 'walk' | 'run' | 'throw' | 'whistle' | 'slip' | 'wipe' | 'fist' | 'grab' | 'panic' | 'lie' | 'sit' | 'lounge' | 'hold' | 'gasp' | 'search' | 'duck' | 'perch';
 /** Fills p with the pose for an act. t: seconds in the act, g: gait phase, v: speed. */
 export function strike(p: HPose, act: Act, t: number, g: number, v: number, seed: number) {
   Object.assign(p, REST); const br = sin(t * 1.8 + seed), sway = sin(t * 0.8 + seed * 2);
@@ -48,6 +48,8 @@ export function strike(p: HPose, act: Act, t: number, g: number, v: number, seed
     case 'gasp': { const k = sm(0, 0.12, t); p.raiseL = p.raiseR = 0.3 + 0.35 * k; p.swingL = p.swingR = 0.75 * k; p.elbowL = p.elbowR = 2.0 * k; p.turnL = p.turnR = 0.5; p.mouth = k; p.brow = k; p.scowl = -0.7; p.lid = -0.8; p.spine = -0.12 * k; break; }
     case 'lie': { p.ik = 0; p.y = -0.72; p.pitch = -PI / 2 + 0.03; p.spine = 0.12; p.head = 0.32; p.legL = 0.02; p.legR = 0.75 + sin(t * 0.7) * 0.03; p.kneeR = 1.35 + sin(t * 0.7) * 0.03; p.ankleL = -0.5; p.outL = 0.1; p.raiseL = 0.55; p.raiseR = 0.5; p.swingL = p.swingR = 0.12; p.elbowL = 1.5; p.elbowR = 1.65; p.turnL = p.turnR = 1.15; p.lid = 0.25; p.chest += br * 0.02; p.mouth = 0.05 + 0.05 * sm(0.2, 1, br); break; }
     case 'sit': { p.ik = 0; p.y = -0.72; p.pitch = -0.28; p.spine = 0.18; p.legL = 1.62; p.kneeL = 0.84; p.legR = 1.38; p.kneeR = 0.36; p.outL = p.outR = 0.14; p.ankleL = -0.2; p.ankleR = -0.1; p.raiseL = 0.28; p.swingL = -0.62; p.elbowL = 0.12; p.wristL = -0.8; p.raiseR = 0.22; p.swingR = 0.75; p.elbowR = 1.5; p.turnR = 0.4; p.headYaw = sin(t * 0.45 + seed) * 0.4; p.head = 0.05; break; }
+    case 'perch': { // sitting up on something, having lunch
+      const b2 = Math.max(0, sin(t * 2.1)); p.ik = 0; p.y = -0.72; p.pitch = -0.06; p.spine = 0.1; p.legL = 1.5; p.legR = 1.4; p.kneeL = 1.35 + sin(t * 1.7) * 0.12; p.kneeR = 1.2 - sin(t * 1.7) * 0.12; p.outL = p.outR = 0.12; p.raiseL = 0.35; p.swingL = -0.35; p.elbowL = 0.15; p.raiseR = 0.3; p.swingR = 0.75 + b2 * 0.45; p.elbowR = 1.75 + b2 * 0.35; p.turnR = 0.45; p.head = 0.05 + b2 * 0.08; p.headYaw = sin(t * 0.6) * 0.2; p.mouth = b2 > 0.75 ? 0.6 : 0.12 + 0.12 * Math.abs(sin(t * 9)); p.brow = 0.7; p.scowl = -0.5; break; }
     case 'lounge': { p.ik = 0; p.y = -0.72; p.pitch = -0.62; p.spine = 0.3; p.legL = 1.0; p.legR = 1.15; p.kneeL = 0.25; p.kneeR = 0.56; p.outL = 0.1; p.outR = 0.14; p.raiseL = p.raiseR = 0.3; p.swingL = p.swingR = -0.85; p.elbowL = p.elbowR = 0.3; p.wristL = p.wristR = -0.7; p.head = 0.2; p.headYaw = sin(t * 0.4 + seed) * 0.45; p.lid = -0.15; break; }
   }
 }

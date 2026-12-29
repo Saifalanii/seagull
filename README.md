@@ -1,12 +1,14 @@
 # Beach Bandit
 
-An original 3D arcade game about a mischievous seagull, built for iPhone Safari in portrait. Steal, stuff yourself, take aim, and do not get caught by a flying flip-flop. Rounds last two minutes.
+An original 3D arcade game about a mischievous seagull, built for iPhone Safari in landscape. **The heist:** carry off the giant picnic cooler before time runs out. It takes five gulls to lift it.
 
-- **Eat or keep.** Snacks (orange rings) fill the belly, three at most. Belongings (teal rings) score.
-- **A full belly is slow** to run, climb and cruise.
-- **Aim from the air.** With food in the belly a circle and a dashed line show where a dropping will land; they turn red over a target. A hit puts the lifeguard down for four seconds. For a few seconds afterwards he covers his head.
-- **Dodge.** He winds up, then throws. A hit knocks loose up to two belongings, which can be picked up again.
-- **He gets angrier:** strolling, running, and furious for the last 30 seconds. Between chases he guards the spots robbed most. Splatted sunbathers panic, spill chips and can bowl him over.
+- **Steal.** Belongings (teal rings) are carried, three at most. They score nothing until they are in the nest.
+- **Fly home.** The nest is on the roof of the lifeguard's own tower, so it can only be reached by air. Each thing delivered brings a gull; two or three at once score more.
+- **Lift.** With five gulls at your side, go to the cooler and stay close for five seconds. Win and the next day is shorter, with a quicker lifeguard.
+- **Travel light.** Snacks and loot both slow you down, and a hit makes you drop everything you carry.
+- **Sneak.** Walk up to people in plain sight and they swat you. Come from behind or above.
+- **Drop.** Snacks (orange rings) fill the belly. Aim with the circle from the air; a hit puts the lifeguard down for four seconds.
+- **Call.** The gang mobs the lifeguard for a few seconds, then needs time to regroup.
 
 There is no sound yet.
 
@@ -20,8 +22,8 @@ npm run dev      # generates the models, then serves on your network
 npm run build    # production build in dist/
 ```
 
-**Phone:** the left thumb moves the gull, on foot and in the air; let go and it stops or hovers. Two buttons on the right: Fly / Land, and the drop. Height looks after itself. Drag anywhere on the right to look around.
-**Keyboard:** WASD or arrows, Shift to walk, Space to take off or land, Q to drop, drag the mouse to look.
+**Phone, held sideways:** the left thumb moves the gull, on foot and in the air; let go and it stops or hovers. On the right: Fly / Land, Drop and Call. Landing drifts towards things worth taking. Drag anywhere else on the right to look around. With rotation locked, the page draws itself sideways.
+**Keyboard:** WASD or arrows, Shift to walk, Space to take off or land, Q to drop, E to call, drag the mouse to look.
 
 ## Where things are
 
@@ -34,7 +36,9 @@ npm run build    # production build in dist/
 | `src/gull/GullBody.ts` | Movement on sand, in the air and on water |
 | `src/people/` | The lifeguard and sunbathers: shared skeleton, poses, walking |
 | `src/game/Game.ts` | The rules, with no page or drawing code, so checks can play it |
-| `src/game/Hud.ts`, `Marks.ts` | Score, clock, belly and warnings; rings, aiming circle and splats on the sand |
+| `src/game/Gang.ts` | The gang, the nest and chicks, carried loot, ropes |
+| `src/game/Hud.ts`, `Marks.ts` | Gang counter, next step, clock and warnings; rings, aiming circle and splats on the sand |
+| `src/core/view.ts` | Landscape on any phone, turned or not |
 | `src/world/` | Beach layout, sea, sky, light, collisions, effects |
 | `src/camera/`, `src/input/` | Follow camera; touch, mouse and keyboard |
 
@@ -45,8 +49,26 @@ npm run check                      # types
 node tools/soak.ts 1               # ten simulated minutes of random play
 node tools/rules.ts 1 4             # each rule, then bots playing whole rounds
 node tools/flight.ts                # the stick in 8 directions, straight flight, hover, landing, rim
-npm run preview & node tools/touch.mjs .   # real touch events in the built game
+npm run preview & node tools/touch.mjs . [upright]   # real touch events in the built game
 node tools/play.mjs out.png '[{"run":1}]'  # scripted screenshots (needs npm run dev:only)
 ```
 
 The last two need Playwright and its Chromium.
+
+## Sounds to make
+
+Every event is one short, plain sound, so all of them can be generated in code. Names are `GameEvent` and `GullEvent` types.
+
+| Sound | Events |
+|---|---|
+| Waves (loop) | always |
+| Squawk | `call`, `return`, `win` |
+| Chirp | `bank`, `join` |
+| Whistle | `anger` |
+| Wing flap | takeoff, `GullAnimator.onFlap` |
+| Pop | `steal`, `eat` |
+| Splat | `splat`, `burst`, `duck` |
+| Whoosh | `windup` |
+| Thud | `hit`, `miss`, land, `chain` |
+| Short "hey" tone | `noticed` |
+| Creak | `heave` |

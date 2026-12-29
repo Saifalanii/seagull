@@ -5,22 +5,22 @@ import { ground } from '../world/layout.ts';
 
 const damp = (a: number, b: number, k: number, dt: number) => b + (a - b) * Math.exp(-k * dt);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** Portrait third-person camera: gives you control when you ask for it, and drifts back when you don't. */
+/** Third-person camera: gives you control when you ask for it, and drifts back when you don't. */
 export class FollowCamera {
-  yaw = Math.PI; pitch = 0.34; private idle = 9; private dist = 4.9; private look = new THREE.Vector3(); private roll = 0; private fov = 52; private clear = 1; private ahead = new THREE.Vector3(); private first = true; private kick = 0;
+  yaw = Math.PI; pitch = 0.26; private idle = 9; private dist = 4.9; private look = new THREE.Vector3(); private roll = 0; private fov = 52; private clear = 1; private ahead = new THREE.Vector3(); private first = true; private kick = 0;
   readonly cam: THREE.PerspectiveCamera;
   constructor(cam: THREE.PerspectiveCamera) { this.cam = cam; }
   drag(dx: number, dy: number, s: number) { this.yaw -= dx * 0.0062 * s; this.pitch = Math.min(1.05, Math.max(-0.22, this.pitch + dy * 0.0042 * s)); this.idle = 0; }
-  reset(b: GullBody) { this.yaw = b.yaw; this.pitch = 0.34; this.first = true; this.idle = 9; }
+  reset(b: GullBody) { this.yaw = b.yaw; this.pitch = 0.26; this.first = true; this.idle = 9; }
   bump(k: number) { this.kick += k; }
   update(dt: number, b: GullBody, pos: THREE.Vector3, yaw: number) {
     const air = b.mode === 'air', v = b.speed, c = this.cam; this.idle += dt;
     if (this.idle > 0.9 && v > 0.4) { const d = wrap(yaw - this.yaw), k = (air ? 0.9 : 1.1) * Math.min(1, v / 3) * Math.min(1, (this.idle - 0.9) * 1.5) * (Math.abs(d) > 2.2 ? 0.2 : 1); this.yaw += d * (1 - Math.exp(-k * dt)); }
-    if (this.idle > 0.9) this.pitch = damp(this.pitch, air ? 0.62 : 0.34, 1.8, dt);
-    const wantD = air ? 6.8 : 4.9 + v * 0.1, wantF = 52 + Math.max(0, v - 3) * 0.6;
+    if (this.idle > 0.9) this.pitch = damp(this.pitch, air ? 0.4 : 0.26, 1.8, dt);
+    const wantD = air ? 7.2 : 5 + v * 0.1, wantF = 50 + Math.max(0, v - 3) * 0.6;
     this.dist = damp(this.dist, wantD, 2.2, dt); this.fov = damp(this.fov, wantF, 2.5, dt); this.kick = damp(this.kick, 0, 9, dt);
     const la = air ? 0.16 : 0.11; this.ahead.x = damp(this.ahead.x, Math.sin(yaw) * v * la, 2.6, dt); this.ahead.z = damp(this.ahead.z, Math.cos(yaw) * v * la, 2.6, dt);
-    const down = air ? Math.min(1.7, Math.max(0, pos.y - Math.max(0, ground(pos.x, pos.z)) - 0.4) * 0.55) : 0;
+    const down = air ? Math.min(1.35, Math.max(0, pos.y - Math.max(0, ground(pos.x, pos.z)) - 0.4) * 0.42) : 0;
     const tx = pos.x + this.ahead.x, tz = pos.z + this.ahead.z, ty = pos.y + (air ? 0.55 : 0.66) - down;
     if (this.first) { this.look.set(tx, ty, tz); this.first = false; }
     this.look.x = damp(this.look.x, tx, 14, dt); this.look.z = damp(this.look.z, tz, 14, dt); this.look.y = damp(this.look.y, ty, air ? 7 : 6, dt);

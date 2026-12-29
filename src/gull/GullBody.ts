@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ground } from '../world/layout.ts';
+import { ground, NEST } from '../world/layout.ts';
 import { support, ceiling, pushOut, inBounds, waterDepth } from '../world/physics.ts';
 
 export interface GullInput { x: number; y: number; fly: boolean; /** request to come down now */ land: boolean }
@@ -27,15 +27,20 @@ export class GullBody {
   load = 0;
   /** 1 just after being hit, easing to 0 */
   tumble = 0;
+  /** something worth landing on: coming down drifts towards it */
+  lure: { x: number; z: number } | null = null;
+  /** extra cruising height */
+  lift = 0;
   private edged = false;
   onEvent: (e: GullEvent, strength: number) => void = () => {};
   private flyWas = false; private flyBuffer = 0; private drift = new THREE.Vector2();
 
   constructor() { this.pos.y = support(this.pos.x, this.pos.z, 5); this.prev.copy(this.pos); }
 
-  reset() { this.pos.set(0.4, 0, 1.2); this.pos.y = support(0.4, 1.2, 5); this.prev.copy(this.pos); this.yaw = this.prevYaw = Math.PI; this.speed = this.vy = this.yawRate = this.tumble = this.load = 0; this.drift.set(0, 0); this.set('ground'); }
+  reset() { this.pos.set(0.4, 0, 1.2); this.pos.y = support(0.4, 1.2, 5); this.prev.copy(this.pos); this.yaw = this.prevYaw = Math.PI; this.speed = this.vy = this.yawRate = this.tumble = this.load = this.lift = 0; this.lure = null; this.drift.set(0, 0); this.set('ground'); }
   private set(m: Mode) { this.mode = m; this.modeTime = 0; this.landing = false; }
 
+  launch() { if (this.mode !== 'air') { this.set('air'); this.vy = 3.5; } this.landing = false; }
   /** Knocked by something thrown. */
   hit(dx: number, dz: number) { this.tumble = 1; this.landing = false; const l = Math.hypot(dx, dz) || 1; this.drift.set((dx / l) * 3.4, (dz / l) * 3.4); this.speed *= 0.35; if (this.mode === 'air') this.vy = Math.min(this.vy, -1.6); }
 
@@ -87,10 +92,11 @@ export class GullBody {
     const steering = mag > 0.05, near = this.landing && h < 1.5; this.braking = damp(this.braking, near && this.vy <= 0.3 ? 1 : 0, 8, dt); this.dive = damp(this.dive, this.landing && h > 2 ? 0.6 : 0, 6, dt);
     // out at the far rim the wind takes over and turns you round
     const e = inBounds(x, z), home = Math.atan2(-x, -3 - z); if (e > 0.92 && steering && Math.abs(wrap(home - want)) > 1.3) { want = home; if (!this.edged) { this.edged = true; this.onEvent('edge', 1); } } else if (e < 0.85) this.edged = false;
-    const diff = steering ? wrap(want - this.yaw) : 0, top = Math.min(1, mag * 1.15) * 7 * (1 - 0.28 * this.load) * (near ? 0.45 : 1);
+    if (this.landing && this.lure) { const lx = this.lure.x - Math.sin(this.yaw) * 0.25 - x, lz = this.lure.z - Math.cos(this.yaw) * 0.25 - z, l = Math.hypot(lx, lz); if (l > 0.05) { const k = Math.min(l * 3.5, 2.8) * dt; this.pos.x += (lx / l) * k; this.pos.z += (lz / l) * k; } }
+    const diff = steering ? wrap(want - this.yaw) : 0, top = Math.min(1, mag * 1.15) * 7 * (1 - 0.34 * this.load) * (near ? 0.45 : 1);
     this.speed = damp(this.speed, steering ? top * Math.max(0.15, Math.cos(Math.min(Math.abs(diff), 1.5))) : 0, steering ? 4.5 : 5.5, dt);
     this.yawRate = damp(this.yawRate, Math.max(-1, Math.min(1, diff * 1.8)) * 4.6, 12, dt); this.yaw += this.yawRate * dt;
-    const goal = Math.max(ground(x, z), 0) + CRUISE, clear = Math.max(goal, floor0 + 0.9), climb = 3.4 - 1.4 * this.load;
+    const nk = Math.min(1, Math.max(0, (10 - Math.hypot(x - NEST.x, z - NEST.z)) / 6)), low = Math.max(ground(x, z), 0) + CRUISE, goal = low + Math.max(0, NEST.y + 1 - low) * nk * nk * (3 - 2 * nk) + this.lift, clear = Math.max(goal, floor0 + 0.9), climb = 3.6 - 1.9 * this.load;
     const up = this.landing ? (near ? -1.5 : -Math.min(5, 1.5 + (h - 1) * 1.6)) : this.airTime < 0.4 ? climb : Math.max(-2.5, Math.min(climb, (clear - this.pos.y) * 2.4));
     this.vy = damp(this.vy, up, 6, dt); this.flapping = !this.landing && (this.vy > 0.5 || this.speed < 5 || (this.airTime % 3.2) < 1.5);
     this.pos.x += Math.sin(this.yaw) * this.speed * dt; this.pos.z += Math.cos(this.yaw) * this.speed * dt; this.pos.y += this.vy * dt;
