@@ -1,6 +1,6 @@
 # Where the sounds come from
 
-Every sound is a recording, and all are CC0 1.0 (public domain): free for any use, sold games included, no credit needed. Most come from the npm package `game-sound-effects` 0.2, whose README states CC0 for every sound: `opengameart/` from authors on OpenGameArt, `freesound/` from Freesound through the FSD50K dataset (only clips marked CC0), the other folders by Kenney (kenney.nl). Each was cleaned of low rumble, trimmed and levelled with ffmpeg.
+All sounds are CC0 1.0 (public domain): free for any use, sold games included, no credit needed. Most come from the npm package `game-sound-effects` 0.2, whose README states CC0 for every sound: `opengameart/` from authors on OpenGameArt, `freesound/` from Freesound through the FSD50K dataset (only clips marked CC0), the other folders by Kenney (kenney.nl). Each was cleaned of low rumble, trimmed and levelled with ffmpeg.
 
 | File | Source |
 |---|---|
