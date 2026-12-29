@@ -11,7 +11,7 @@ import { cl, sm, type Act } from '../people/poses.ts';
 export const ROUND = 150, FULL = 3, CARRY = 3, GANG = 5, HEAVE = 5;
 const BONUS = [1, 1.25, 1.5];
 /** follow: with you. swarm: on the lifeguard. scatter: gone off to calm down. haul: on the ropes. */
-export interface Mate { state: 'follow' | 'swarm' | 'scatter' | 'haul'; t: number; back: number }
+export interface Mate { state: 'follow' | 'swarm' | 'scatter' | 'haul'; t: number; back: number; /** the present that won it over; it wears it */ gift?: Kind }
 const FOOD = ['chips', 'icecream', 'hotdog', 'donut', 'melon'] as const, VALUE: Record<string, number> = { sunglasses: 100, wallet: 150, phone: 200, camera: 250 };
 type Kind = (typeof FOOD)[number] | 'sunglasses' | 'wallet' | 'phone' | 'camera';
 const isFood = (k: string) => !(k in VALUE);
@@ -20,7 +20,7 @@ interface Item { kind: Kind; spot: Spot | null; pos: THREE.Vector3; vel: THREE.V
 interface Shot { kind: 'flipflop' | 'ball' | 'ring'; pos: THREE.Vector3; vel: THREE.Vector3; mesh: THREE.Mesh; live: boolean; life: number; spin: THREE.Vector3 }
 interface Folk { who: Cast; p: Person; home: { x: number; z: number; yaw: number; act: Act }; sus: number; swat: number; mood: 'calm' | 'watch' | 'cross' | 'panic' | 'wipe' | 'down' | 'back'; t: number; run: { x: number; z: number } }
 export type GuardState = 'patrol' | 'chase' | 'throw' | 'grab' | 'slip' | 'whistle' | 'fist' | 'dazed' | 'swarmed';
-export type GameEvent = { type: 'eat' | 'steal' | 'full' | 'splat' | 'chain' | 'hit' | 'miss' | 'anger' | 'drop' | 'empty' | 'end' | 'needair' | 'windup' | 'burst' | 'duck' | 'bank' | 'join' | 'ready' | 'call' | 'nogang' | 'heave' | 'slipback' | 'win' | 'noticed' | 'hands' | 'return'; at?: THREE.Vector3; text?: string; n?: number };
+export type GameEvent = { type: 'eat' | 'steal' | 'full' | 'splat' | 'chain' | 'hit' | 'miss' | 'anger' | 'drop' | 'empty' | 'end' | 'needair' | 'windup' | 'burst' | 'duck' | 'bank' | 'join' | 'ready' | 'call' | 'nogang' | 'heave' | 'slipback' | 'win' | 'noticed' | 'hands' | 'return' | 'feast'; at?: THREE.Vector3; text?: string; n?: number };
 
 const SPOTS: Omit<Spot, 'heat' | 'wait' | 'n'>[] = [
   { x: -4.05, z: -1.55, pick: ['icecream', 'donut'], owner: 'rosa', held: true }, { x: -3.75, z: -2.6, pick: ['wallet', 'sunglasses'], owner: 'rosa' }, { x: -6.3, z: -1.75, pick: ['donut', 'hotdog'] },
@@ -69,7 +69,7 @@ export class Game {
   /** each heist you pull off makes the next day shorter and the lifeguard quicker */
   day = 1; get pace() { return 1 + Math.min(5, this.day - 1) * 0.06; }
   start(day = 1) {
-    this.day = day; this.phase = 'play'; this.time = ROUND - Math.min(5, day - 1) * 10; this.score = 0; this.belly = 0; this.anger = 1; this.rage = 0; this.bag.length = 0; this.cool = 3; this.wary = 0; this.sees = 0; this.quiet = 0; this.tally = { food: 0, loot: 0, splats: 0, hits: 0 }; this.safe = 0; this.beakT = 0; this.won = false; this.overT = 0; this.mates.length = 0; this.hoard.length = 0; const c = this.cooler; c.k = c.tilt = 0; c.lifting = false; c.pos.set(COOLER.x, ground(COOLER.x, COOLER.z), COOLER.z); c.yaw = 0.35; coolerDisc.r = COOLER.r; this.placeCooler(); this.guard.lift = 0; this.beak.visible = false; this.lunch.visible = false;
+    this.day = day; this.feast = 0; this.phase = 'play'; this.time = ROUND - Math.min(5, day - 1) * 10; this.score = 0; this.belly = 0; this.anger = 1; this.rage = 0; this.bag.length = 0; this.cool = 3; this.wary = 0; this.sees = 0; this.quiet = 0; this.tally = { food: 0, loot: 0, splats: 0, hits: 0 }; this.safe = 0; this.beakT = 0; this.won = false; this.overT = 0; this.mates.length = 0; this.hoard.length = 0; const c = this.cooler; c.k = c.tilt = 0; c.lifting = false; c.pos.set(COOLER.x, ground(COOLER.x, COOLER.z), COOLER.z); c.yaw = 0.35; coolerDisc.r = COOLER.r; this.placeCooler(); this.guard.lift = 0; this.beak.visible = false; this.lunch.visible = false;
     for (const i of this.items.splice(0)) this.group.remove(i.mesh); for (const s of this.shots.splice(0)) this.group.remove(s.mesh); for (const d of this.drops.splice(0)) this.group.remove(d.mesh); this.splats.length = 0;
     for (const s of this.spots) { s.heat = 0; s.wait = 0; s.n = Math.floor(Math.random() * 2); this.stock(s); }
     const g = this.guard; g.pos.set(GUARD_HOME.x, ground(GUARD_HOME.x, GUARD_HOME.z), GUARD_HOME.z); g.splat = 0; this.set('patrol'); this.goalT = 0; g.do('stand');
@@ -88,8 +88,8 @@ export class Game {
   }
   /** Loot only counts once it is in the nest, and the nest is only reachable by air. */
   private bank() {
-    const B = this.body, n = this.bag.length; if (!n || B.pos.y < NEST.y - 0.25 || dist(B.pos, NEST.x, NEST.z) > 1.7) return; let v = 0; for (const k of this.bag) { v += VALUE[k]; this.hoard.push(k); } v = Math.round(v * BONUS[n - 1]); this.bag.length = 0; this.score += v; this.tally.loot += n; this.beakT = 0; if (this.lesson) { this.lesson = false; this.cool = 4; } a.set(NEST.x, NEST.y + 0.4, NEST.z); this.onEvent({ type: 'bank', at: a, n: v, text: String(n) });
-    for (let i = 0; i < n && this.mates.length < GANG; i++) { this.mates.push({ state: 'follow', t: 0, back: 0 }); this.onEvent({ type: 'join', at: a, n: this.mates.length }); } if (this.mates.length === GANG && this.ready === GANG) this.onEvent({ type: 'ready' });
+    const B = this.body, n = this.bag.length; if (!n || B.pos.y < NEST.y - 0.25 || dist(B.pos, NEST.x, NEST.z) > 1.7) return; let v = 0; const gifts = this.bag.slice(); for (const k of gifts) v += VALUE[k]; v = Math.round(v * BONUS[n - 1]); this.bag.length = 0; this.score += v; this.tally.loot += n; this.beakT = 0; if (this.lesson) { this.lesson = false; this.cool = 4; } a.set(NEST.x, NEST.y + 0.4, NEST.z); this.onEvent({ type: 'bank', at: a, n: v, text: String(n) });
+    for (let i = 0; i < n && this.mates.length < GANG; i++) { this.mates.push({ state: 'follow', t: 0, back: 0, gift: gifts.shift() }); this.onEvent({ type: 'join', at: a, n: this.mates.length }); } this.hoard.push(...gifts); if (this.mates.length === GANG && this.ready === GANG) this.onEvent({ type: 'ready' });
   }
   private gang(dt: number) {
     for (const m of this.mates) { m.t += dt; if (m.state === 'swarm' && this.guardState !== 'swarmed') { m.state = 'scatter'; m.t = 0; } if (m.state === 'scatter' && m.t > m.back) { m.state = 'follow'; m.t = 0; this.onEvent({ type: 'return' }); if (this.ready === GANG) this.onEvent({ type: 'ready' }); } }
@@ -98,11 +98,12 @@ export class Game {
     if (c.lifting) { c.k += near && this.body.tumble < 0.3 ? dt / HEAVE : -dt * 0.06; this.sees = Math.max(this.sees, 2); if (c.k >= 1) { this.win(); return; } if (c.k <= 0 && !near) { c.lifting = false; for (const m of this.mates) m.state = 'follow'; } c.k = Math.max(0, c.k); }
     const s = Math.sin(this.clock * 17) * (c.lifting ? 1 : 0); c.tilt += ((c.lifting ? s * 0.05 * (0.4 + c.k) : 0) - c.tilt) * Math.min(1, dt * 14); c.pos.y = ground(COOLER.x, COOLER.z) + (c.lifting ? Math.max(0, c.k - 0.25) * 0.55 + Math.abs(s) * 0.04 : 0); this.placeCooler();
   }
-  private win() { this.won = true; this.phase = 'over'; this.overT = 0; this.aim.on = this.aim.show = false; this.bag.length = 0; const v = 1000 + Math.ceil(this.time) * 10; this.score += v; coolerDisc.r = 0; this.body.lift = 1.7; this.body.launch(); this.onEvent({ type: 'win', at: this.cooler.pos, n: v }); this.onEvent({ type: 'end' }); }
-  /** After the whistle: either the gang flies off with lunch, or he sits down and eats it. */
+  private win() { this.won = true; this.phase = 'over'; this.overT = 0; this.aim.on = this.aim.show = false; this.bag.length = 0; const v = 1000 + Math.ceil(this.time) * 10; this.score += v; coolerDisc.r = 0; this.feast = 0; this.body.launch(); this.body.pilot = NEST.y + 4.4; this.onEvent({ type: 'win', at: this.cooler.pos, n: v }); this.onEvent({ type: 'end' }); }
+  /** seconds since the cooler got home and lunch began to rain on the chicks */ feast = 0;
+  /** After the whistle: either the gang carries lunch home to the chicks, or he sits down and eats it. */
   private aftermath(dt: number) {
     this.overT += dt; const c = this.cooler, B = this.body, g = this.guard;
-    if (this.won) { const k = Math.min(1, dt * (0.8 + this.overT * 2.5)), ty = Math.max(B.pos.y - 2.5, ground(c.pos.x, c.pos.z) + 0.3); c.pos.x += (B.pos.x - c.pos.x) * k; c.pos.z += (B.pos.z - c.pos.z) * k; c.pos.y += (ty - c.pos.y) * Math.min(1, dt * 2.2); c.tilt = Math.sin(this.clock * 2.2) * 0.08; c.yaw += dt * 0.25; this.placeCooler(); if (this.guardState !== 'slip') { g.lift = 0; if (this.overT < 3 && dist(g.pos, c.pos.x, c.pos.z) > 2) { g.goTo(c.pos.x, c.pos.z, 3.6, dt); g.do('run'); } else { g.stop(dt); g.face(c.pos.x, c.pos.z, dt); g.do('fist', 0.3); } g.gaze = c.pos; } return; }
+    if (this.won) { if (this.feast > 0 || dist(B.pos, NEST.x, NEST.z) < 0.9) { if (!this.feast) this.onEvent({ type: 'feast', at: B.pos }); this.feast += dt; } const home = this.feast > 0; const k = Math.min(1, dt * (0.8 + this.overT * 2.5)), ty = Math.max(B.pos.y - 2.5, ground(c.pos.x, c.pos.z) + 0.3); c.pos.x += (B.pos.x - c.pos.x) * k; c.pos.z += (B.pos.z - c.pos.z) * k; c.pos.y += (ty - c.pos.y) * Math.min(1, dt * 2.2); if (home) { c.tilt += (0.95 + Math.sin(this.clock * 9) * 0.07 - c.tilt) * Math.min(1, dt * 3); } else { c.tilt = Math.sin(this.clock * 2.2) * 0.08; c.yaw += dt * 0.25; } this.placeCooler(); if (this.guardState !== 'slip') { g.lift = 0; if (this.overT < 3 && dist(g.pos, c.pos.x, c.pos.z) > 2) { g.goTo(c.pos.x, c.pos.z, 3.6, dt); g.do('run'); } else { g.stop(dt); g.face(c.pos.x, c.pos.z, dt); g.do('fist', 0.3); } g.gaze = c.pos; } return; }
     if (g.lift === 0 && this.overT > 0.5) { g.lift = COOLER.h; g.pos.set(c.pos.x + Math.sin(c.yaw) * 0.05, c.pos.y + COOLER.h, c.pos.z + Math.cos(c.yaw) * 0.05); g.yaw = c.yaw; g.speed = 0; g.splat = 0; g.redo('perch', 0.01); this.set('patrol'); this.lunch.visible = true; } if (g.lift > 0) { g.gaze = null; g.hand(this.lunch.position, 'R'); this.lunch.rotation.set(0.3, g.yaw + 1.2, 0); this.lunch.scale.setScalar(1.3); }
   }
 
@@ -121,7 +122,7 @@ export class Game {
 
   update(dt: number) {
     this.clock += dt; const B = this.body, play = this.phase === 'play'; this.gv.copy(B.pos).sub(this.lastPos).divideScalar(Math.max(dt, 1e-4)); this.lastPos.copy(B.pos); if (this.gv.lengthSq() > 200) this.gv.set(0, 0, 0);
-    if (play) { B.lift = this.bag.length ? 1.5 : 0; /* loaded, you fly at nest height */ if (this.lesson) { this.cool = 99; this.sees = 0; this.rage = 0; } else this.time -= dt; if (this.time <= 0) { this.time = 0; this.phase = 'over'; this.aim.on = this.aim.show = false; this.onEvent({ type: 'end' }); } }
+    if (play) { if (this.lesson) { this.cool = 99; this.sees = 0; this.rage = 0; } else this.time -= dt; if (this.time <= 0) { this.time = 0; this.phase = 'over'; this.aim.on = this.aim.show = false; this.onEvent({ type: 'end' }); } }
     this.safe -= dt; this.fullT -= dt; this.quiet -= dt; this.beakT -= dt; B.load = play ? Math.min(1, (this.belly + this.bag.length) * 0.2) : 0; this.handsT -= dt; B.lure = null; if (play && B.landing) { let best = 2.6; for (const it of this.items) { if (it.grace > 0 || (isFood(it.kind) ? this.belly >= FULL : this.bag.length >= CARRY)) continue; const d = dist(B.pos, it.pos.x, it.pos.z); if (d < best) { best = d; B.lure = it.pos; } } }
     if (this.phase === 'play') { this.takeAim(); this.grab(); this.bank(); this.gang(dt); } else if (this.phase === 'over') this.aftermath(dt); this.stocks(dt); this.moveItems(dt); this.guardThink(dt); for (const f of this.folk) this.folkThink(f, dt); for (const p of this.everyone()) p.update(dt); this.holdings(); this.moveShots(dt); this.moveDrops(dt);
     for (const s of this.splats) s.t += dt; if (this.splats.length && this.splats[0].t > 22) this.splats.shift();

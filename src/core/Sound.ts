@@ -58,10 +58,12 @@ export class Sound {
       case 'burst': case 'duck': this.play('squish', { at, vol: 0.6, rate: 1.1 }); break;
       case 'chain': this.play('thud', { at, vol: 1, gap: 0.2 }); break;
       case 'win': this.play('cackle', { vol: 0.7 }); this.gulls(5, 0.5, 0.3); this.play('whoosh', { vol: 0.5, rate: 0.7 }); break;
+      case 'feast': this.peep(14); for (let i = 0; i < 9; i++) { this.play('soft', { vol: 0.35, rate: 1.4, wait: 1.3 + i * 0.28, gap: 0 }); if (i % 2) this.play('eat', { vol: 0.5, rate: 1.2, wait: 1.6 + i * 0.35, gap: 0 }); } this.play('burp', { vol: 0.45, rate: 1.9, wait: 5.2 }); break;
       case 'end': if (!g.won) { this.play('whistle', { vol: 0.4 }); this.play('laugh', { vol: 0.6, rate: 0.95, wait: 1.5 }); this.play('eat', { vol: 0.5, wait: 3.4, rate: 0.9 }); } break;
       case 'empty': case 'needair': case 'nogang': case 'hands': this.play('tap', { vol: 0.35, rate: 0.6, gap: 0.3 }); break;
     }
   }
+  /** the chicks */ peep(n = 7) { for (let i = 0; i < n; i++) this.play('gull', { vol: 0.24, rate: 2 + Math.random() * 0.35, wait: i * 0.3 + Math.random() * 0.12, gap: 0 }); }
   takeoff() { this.play('flap', { vol: 0.7, rate: 0.9 }); }
   flap(glide: number) { this.play('flap', { vol: 0.24 * glide, rate: 1.05, key: 'beat', gap: 0.18 }); }
   step(speed: number, wet: boolean) { if (wet) this.play('splash', { vol: 0.14, rate: 1.5, key: 'wade', gap: 0.15 }); else this.play('step', { vol: 0.13 + Math.min(0.14, speed * 0.03), rate: 1.35, gap: 0.09 }); }

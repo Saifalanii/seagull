@@ -1,13 +1,13 @@
 # Beach Bandit
 
-An original 3D arcade game about a mischievous seagull, built for iPhone Safari in landscape. **The heist:** carry off the giant picnic cooler before time runs out. It takes five gulls to lift it.
+An original 3D arcade game about a mischievous seagull, built for iPhone Safari in landscape. **The story:** your chicks are hungry, and the giant cooler on the beach is full of food. It takes five gulls to carry it, and gulls do not work for free: each wants a present.
 
-- **Steal.** Belongings (teal rings) are carried, three at most. They score nothing until they are in the nest.
-- **Fly home.** The nest is on the roof of the lifeguard's own tower, so it can only be reached by air. Each thing delivered brings a gull; two or three at once score more.
-- **Lift.** With five gulls at your side, go to the cooler and stay close for five seconds. Win and the next day is shorter, with a quicker lifeguard.
-- **First round.** A short intro shows the cooler and the nest. Until the first delivery the clock stands still and the lifeguard stays at his tower.
-- **Gold light.** It always stands over the next place to go. Carrying loot, you fly at nest height by yourself.
-- **Travel light.** Snacks and loot both slow you down, and a hit makes you drop everything you carry.
+- **Steal.** Belongings (teal rings) are the presents. You can carry three.
+- **Bring them to your nest,** on the roof of the lifeguard's own tower. Each one wins over a gull, which wears it from then on. Two or three at once score more.
+- **Lift.** With five gulls at your side, go to the cooler and stay close for five seconds. The gang carries it home and lunch rains on the chicks. The next day is shorter, with a quicker lifeguard.
+- **First round.** Three short scenes tell the story. Until the first delivery the clock stands still and the lifeguard stays at his tower.
+- **Gold light.** It always stands over the next place to go.
+- **Travel light.** Snacks and presents both slow you down, most of all when climbing, and a hit makes you drop everything you carry.
 - **Sneak.** Walk up to people in plain sight and they swat you. Come from behind or above.
 - **Drop.** Snacks (orange rings) fill the belly. Aim with the circle from the air; a hit puts the lifeguard down for four seconds.
 - **Call.** The gang mobs the lifeguard for a few seconds, then needs time to regroup.
@@ -24,8 +24,8 @@ npm run dev      # generates the models, then serves on your network
 npm run build    # production build in dist/
 ```
 
-**Phone, held sideways:** the left thumb moves the gull, on foot and in the air; let go and it stops or hovers. On the right: Fly / Land, Drop and Call. Landing drifts towards things worth taking. Drag anywhere else on the right to look around. With rotation locked, the page draws itself sideways.
-**Keyboard:** WASD or arrows, Shift to walk, Space to take off or land, Q to drop, E to call, drag the mouse to look.
+**Phone, held sideways:** the left thumb moves the gull, on foot and in the air. On the right: hold Fly to take off and climb, hold Down to sink and land, let go to stay at that height; the thumb can slide between the two. Drop and Call sit beside them. Going down drifts towards things worth taking. Drag anywhere else on the right to look around. With rotation locked, the page draws itself sideways.
+**Keyboard:** WASD or arrows, Shift to walk, Space to climb, C to sink, Q to drop, E to call, drag the mouse to look.
 
 ## Where things are
 
@@ -65,7 +65,7 @@ Recordings live in `sounds/` as `<cue>-<n>.mp3`; `tools/forge/sounds.ts` packs t
 |---|---|
 | Sea | always, louder near the water |
 | Gulls | far off now and then; stealing, a new gull, the gang ready, Call, getting hit, winning |
-| Chicks | a delivery |
+| Chicks | the story, a delivery, lunch |
 | Wings, steps, landing, splash | moving |
 | Eating, burp | a snack; a full belly |
 | Whistle | the lifeguard gets angrier; time is up |

@@ -15,7 +15,8 @@
 <canvas id="view"></canvas>
 <div id="pad"></div>
 <div id="stick"><div id="knob"></div></div>
-<button id="fly" class="pb" aria-label="Take off or land"><svg class="up" viewBox="0 0 64 44" aria-hidden="true"><use href="#gull"/></svg><svg class="dn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10.500 12 16l5.500-5.500M5 20h14"/></svg><span></span></button>
+<button id="fly" class="pb" aria-label="Fly, then climb while held"><svg class="up" viewBox="0 0 64 44" aria-hidden="true"><use href="#gull"/></svg><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M5.500 12 12 5.500l6.500 6.500"/></svg><span></span></button>
+<button id="down" class="pb" aria-label="Sink and land while held"><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M5.500 12l6.500 6.500 6.500-6.500"/></svg><span>Down</span></button>
 <button id="poop" class="pb" aria-label="Drop a splat"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="d" d="M32 7c6 11 17 21 17 33a17 17 0 0 1-34 0C15 28 26 18 32 7Z"/></svg><span>Drop</span><em><i></i><i></i><i></i></em></button>
 <button id="call" class="pb" aria-label="Call the gang for backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10Zm12-1c1.500 1.500 1.500 4.500 0 6m2.500-8.500c3 3 3 8 0 11"/></svg><span>Call</span></button>
 <div id="top">
@@ -24,12 +25,13 @@
   <div id="clockbox"><b id="clock">2:30</b><div id="mood"></div></div>
 </div>
 <div id="guide"><b></b><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 34 24H6Z"/></svg></div>
+<div id="dream"><svg viewBox="0 0 120 92" aria-hidden="true"><path fill="#fff6e4" d="M60 4c30 0 54 14 54 34S90 72 60 72c-5 0-10 0-14-1L30 88l1-21C15 61 6 50 6 38 6 18 30 4 60 4Z"/><g transform="rotate(-14 60 38)"><rect x="24" y="30" width="72" height="24" rx="12" fill="#e0a04e"/><rect x="18" y="26" width="84" height="16" rx="8" fill="#c94f33"/><path d="M26 34q7-7 13 0t13 0 13 0 13 0 13 0" fill="none" stroke="#ffcf4d" stroke-width="4" stroke-linecap="round"/></g></svg></div>
 <div id="threat"><b>!</b><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 34 22H6Z"/></svg></div>
 <div id="pops"></div><div id="flash"></div>
 <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button>
 <div id="fps" hidden></div>
 <div id="hints" role="status"></div>
-<div id="title"><h1>Beach<br>Bandit</h1><div class="card"><p class="goal">Steal the giant picnic cooler!</p><ol><li><b>1</b>Steal belongings from the beach.</li><li><b>2</b>Fly them to your nest. Each one brings a gull.</li><li><b>3</b>Five gulls can lift the cooler.</li></ol><button id="play">Start the heist</button><p id="bestline"></p></div></div>
+<div id="title"><h1>Beach<br>Bandit</h1><div class="card"><p class="goal">Your chicks are hungry!</p><ol><li><b>1</b>Steal presents from the beach.</li><li><b>2</b>Give them to gulls at your nest. Each one joins you.</li><li><b>3</b>With five gulls, carry the giant cooler home. Lunch!</li></ol><button id="play">Start the heist</button><p id="bestline"></p></div></div>
 <div id="over" class="card" hidden><p id="rank"></p><div id="final">0</div><p id="record"></p><div id="tally"></div><button id="again">Play again</button></div>
 <div id="settings" class="sheet" hidden>
   <h2>Settings</h2>

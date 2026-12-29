@@ -9,11 +9,14 @@ import type { Game, Mate } from './Game.ts';
 const damp = (a: number, b: number, k: number, dt: number) => b + (a - b) * Math.exp(-k * dt), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** places beside and behind you: x to the side, y up, z forward. Never between you and the camera. */
 const FLY = [[-1.9, 0.15, -0.3], [1.9, 0.25, -0.4], [-3.3, 0.5, -0.9], [3.3, 0.4, -1.0], [-4.6, 0.8, -0.2]], WALK = [[-1.2, 0.5], [1.25, 0.4], [-2.1, -0.1], [2.2, 0.0], [-1.9, 1.5]], ROPE = [[-0.6, -0.35], [0.6, -0.35], [-0.6, 0.35], [0.6, 0.35], [0, 0.4]];
+const FOOD = ['hotdog', 'donut', 'melon', 'chips', 'icecream'];
+/** how a gull wears each present: joint, place, turn, size */
+const WEAR: Record<string, [string, number[], number[], number]> = { sunglasses: ['head', [0, 0.072, 0.165], [0, 0, 0], 1.5], camera: ['chest', [0, 0.02, 0.3], [0, 0, 0], 1.5], phone: ['head', [0, -0.03, 0.34], [0, 1.57, 0], 1.3], wallet: ['head', [0, -0.03, 0.33], [0, 1.57, 0], 1.3] }, wm = new THREE.Matrix4(), wq = new THREE.Quaternion(), we = new THREE.Euler(), ws = new THREE.Vector3();
 const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), BACK = [new THREE.Vector3(0, 0.215, -0.12), new THREE.Vector3(0.02, 0.38, -0.13)];
 interface Bird { rig: GullRig; body: GullBody; anim: GullAnimator; vel: THREE.Vector3; on: boolean; size: number; skip: number }
 
 export class Gang {
-  private birds: Bird[] = []; private chicks: THREE.Mesh[] = []; private pile: THREE.Mesh[] = []; private pack: THREE.Mesh[] = []; private ropes: THREE.InstancedMesh; private time = 0; private D = new THREE.Object3D(); private cheer = 0; private frame = 0;
+  private birds: Bird[] = []; private chicks: THREE.Mesh[] = []; private pile: THREE.Mesh[] = []; private pack: THREE.Mesh[] = []; private gifts: THREE.Mesh[] = []; private rain: { m: THREE.Mesh; v: THREE.Vector3; t: number; down: boolean }[] = []; private rainT = 0; private ropes: THREE.InstancedMesh; private time = 0; private D = new THREE.Object3D(); private cheer = 0; private frame = 0;
   private readonly game: Game; private readonly geo: Record<string, THREE.BufferGeometry>;
   constructor(scene: THREE.Scene, game: Game, mate: THREE.BufferGeometry, fold: any, geo: Record<string, THREE.BufferGeometry>, mat: THREE.Material) {
     this.game = game; this.geo = geo;
@@ -21,6 +24,7 @@ export class Gang {
     const add = (g: THREE.BufferGeometry | undefined) => { const m = new THREE.Mesh(g ?? geo.wallet, mat); m.layers.enable(2); m.receiveShadow = true; scene.add(m); return m; };
     const nest = add(geo.nest); nest.position.set(NEST.x, NEST.y, NEST.z); nest.rotation.y = 0.5;
     for (let i = 0; i < 3; i++) this.chicks.push(add(geo.chick)); for (let i = 0; i < 9; i++) { const m = add(undefined); m.visible = false; this.pile.push(m); } for (let i = 0; i < 2; i++) { const m = add(undefined); m.visible = false; this.pack.push(m); }
+    for (let i = 0; i < FLY.length; i++) { const m = add(undefined); m.visible = m.matrixAutoUpdate = false; this.gifts.push(m); } for (let i = 0; i < 16; i++) { const m = add(geo[FOOD[i % FOOD.length]]); m.visible = false; this.rain.push({ m, v: new THREE.Vector3(), t: 0, down: false }); }
     this.ropes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 5), new THREE.MeshBasicMaterial({ color: '#d9bd86' }), 6); this.ropes.frustumCulled = false; this.ropes.count = 0; scene.add(this.ropes);
   }
   /** Chicks jump about when something lands in the nest. */
@@ -49,7 +53,11 @@ export class Gang {
       // half of them move their feathers on odd frames, half on even: cheaper, and too quick to notice
       B.skip += dt; if ((this.frame + i) % 2 === 0 || dt > 0.03) { B.anim.update(Math.min(B.skip, 0.05), q.pos, q.yaw); B.skip = 0; }
     });
-    this.cheer = Math.max(0, this.cheer - dt / 2.2); const fat = 1 + Math.min(g.hoard.length, 10) * 0.045;
+    // each gull wears the present that won it over
+    this.gifts.forEach((q, i) => { const k = g.mates[i]?.gift, w = k && WEAR[k]; q.visible = !!w && this.birds[i].on; if (!w) return; q.geometry = this.geo[k!]; q.matrix.copy(this.birds[i].rig.jointMatrix(w[0])).multiply(wm.compose(a.fromArray(w[1]), wq.setFromEuler(we.set(w[2][0], w[2][1], w[2][2])), ws.setScalar(w[3]))); q.matrixWorldNeedsUpdate = true; });
+    // home at last: lunch rains out of the cooler onto the chicks
+    this.rainT -= dt; for (const r of this.rain) { if (!g.won) { r.m.visible = r.down = false; continue; } if (!r.m.visible) { if (g.feast > 0.7 && this.rainT <= 0) { this.rainT = 0.14; r.m.visible = true; r.down = false; r.m.position.copy(g.cooler.pos).add(a.set((Math.random() - 0.5) * 0.5, 0.35, 0.3)); const w = Math.random() * 6.28, d = 0.5 + Math.random() * 0.6, T = 0.62; r.v.set((NEST.x + Math.cos(w) * d - r.m.position.x) / T, (NEST.y + 0.2 - r.m.position.y) / T + 4.9 * T, (NEST.z + Math.sin(w) * d - r.m.position.z) / T); r.m.rotation.set(w, w * 2, 0); r.m.scale.setScalar(1.35); } continue; } if (r.down) continue; r.v.y -= 9.8 * dt; r.m.position.addScaledVector(r.v, dt); r.m.rotation.x += dt * 7; const y = NEST.y + 0.12 - Math.max(0, Math.hypot(r.m.position.x - NEST.x, r.m.position.z - NEST.z) - 0.7) * 0.5; if (r.m.position.y < y) { r.m.position.y = y; r.down = true; } }
+    if (g.won && g.feast > 0.9) this.cheer = 1; this.cheer = Math.max(0, this.cheer - dt / 2.2); const fat = 1 + (g.won ? Math.min(1, g.feast / 4) * 0.45 : 0);
     this.chicks.forEach((c, i) => { const w = i * 2.09 + 0.5, t = this.time * (this.cheer ? 13 : 4.2) + i * 2.1, hop = Math.max(0, Math.sin(t)) * (0.02 + this.cheer * 0.12); c.position.set(NEST.x + Math.cos(w) * 0.23, NEST.y + 0.07 + hop, NEST.z + Math.sin(w) * 0.23); const face = Math.atan2(me.x - c.position.x, me.z - c.position.z); c.rotation.set(-0.25 + Math.sin(t * 0.5) * 0.08, face + Math.sin(this.time * 1.3 + i) * 0.25, Math.sin(t * 0.5 + 1) * 0.08); c.scale.set(1.1 * fat, 1.1 * (1 + (fat - 1) * 0.4) * (1 - hop * 0.3), 1.1 * fat); });
     this.pile.forEach((p, i) => { const kind = g.hoard[g.hoard.length <= 9 ? i : g.hoard.length - 9 + i]; p.visible = !!kind; if (!kind) return; p.geometry = this.geo[kind]; const w = i * 2.4 + 0.3; p.position.set(NEST.x + Math.cos(w) * 0.56, NEST.y + 0.25 + (i % 3) * 0.03, NEST.z + Math.sin(w) * 0.56); p.rotation.set(0.5 * Math.cos(w), w, 0.4); p.scale.setScalar(1.25); });
     // loot rides on your back, where you can see it

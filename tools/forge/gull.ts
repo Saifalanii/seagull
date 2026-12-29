@@ -1,5 +1,5 @@
 // The seagull: one continuous sculpted body plus individually shaped feathers.
-import { Mesh, type V3, type Vert, clamp, lerp, smooth, smin, smax, ellipsoid, cone, sphere, sculpt, sheet, hex, mix3, norm, add, sub, mul, mad, cross, dot, len, gradient, occlusion, fbm, rng, type Sdf } from './core.ts';
+import { simplify, Mesh, type V3, type Vert, clamp, lerp, smooth, smin, smax, ellipsoid, cone, sphere, sculpt, sheet, hex, mix3, norm, add, sub, mul, mad, cross, dot, len, gradient, occlusion, fbm, rng, type Sdf } from './core.ts';
 import { JOINTS, JI, FEATHERS, TAIL_BASE, TAIL_FEATHERS, TAIL_LEN, WING_BASE, BONES_PER_WING, EYE_YAW, EYE_R, type Feather } from '../../src/gull/rig.ts';
 
 const WHITE = hex('#FFF9EE'), SHADE = hex('#D3D6DC'), GREY = hex('#8C9BAD'), GREY_L = hex('#B4C0CC'), GREY_D = hex('#64748A'), INK = hex('#23262E'), INK_L = hex('#474B57');
@@ -88,16 +88,17 @@ function featherLook(f: Feather): (t: number, s: number) => V3 {
   }
 }
 
-export function buildGull() {
-  const g = new Mesh();
+/** `lite` is the gang's gull: same bird, no loose body feathers, each part thinned on its own so none falls apart. */
+export function buildGull(lite = false) {
+  const g = new Mesh(), part = (m: Mesh, keep: number) => g.add(lite ? simplify(m, keep, 0.05) : m);
 
   // body
-  g.add(sculpt(body, [-0.3, 0.2, -0.6], [0.3, 1.25, 0.55], 0.0225, paintBody, 0.11));
+  part(sculpt(body, [-0.3, 0.2, -0.6], [0.3, 1.25, 0.55], 0.0225, paintBody, 0.11), 2600);
   const bodyVerts = g.v.length;
 
   // contour feathers laid on the sculpt, following the lie of the plumage
   const rand = rng(11), taken: V3[] = [];
-  for (let tries = 0; tries < 9000; tries++) {
+  for (let tries = 0; tries < (lite ? 0 : 9000); tries++) {
     const v = g.v[Math.floor(rand() * bodyVerts)], p = v.p;
     const face = p[1] > 0.93 && p[2] > 0.3 - (p[1] - 0.93) * 0.1, onHead = p[1] > 0.93;
     if (face || p[1] < 0.36 || (v.n[1] < -0.75)) continue;
@@ -153,10 +154,10 @@ export function buildGull() {
     if (up ? n[1] < -0.8 && p[2] < 0.65 : n[1] > 0.8) c = mix3(c, MOUTH, smooth(-0.002, 0.004, inset));
     return { c: mul(c, lerp(0.5, 1, ao)), m: [0.36, 0, 0, 0.15] as any, ...rigid(up ? 'head' : 'jaw') };
   };
-  g.add(sculpt(upper, [-0.09, 0.9, 0.39], [0.09, 1.1, 0.72], 0.0075, beakPaint(true), 0.03));
-  g.add(sculpt(lower, [-0.08, 0.89, 0.39], [0.08, 1.02, 0.7], 0.0078, beakPaint(false), 0.03));
+  part(sculpt(upper, [-0.09, 0.9, 0.39], [0.09, 1.1, 0.72], 0.0075, beakPaint(true), 0.03), 300);
+  part(sculpt(lower, [-0.08, 0.89, 0.39], [0.08, 1.02, 0.7], 0.0078, beakPaint(false), 0.03), 200);
   // tongue
-  g.add(sculpt((x, y, z) => ellipsoid([x, y, z], [0, 0.976, 0.52], [0.026, 0.009, 0.075]), [-0.05, 0.94, 0.42], [0.05, 1.0, 0.62], 0.009, () => ({ c: hex('#F08A84'), m: [0.4, 0, 0, 0.2], ...rigid('jaw') })));
+  part(sculpt((x, y, z) => ellipsoid([x, y, z], [0, 0.976, 0.52], [0.026, 0.009, 0.075]), [-0.05, 0.94, 0.42], [0.05, 1.0, 0.62], 0.009, () => ({ c: hex('#F08A84'), m: [0.4, 0, 0, 0.2], ...rigid('jaw') })), 40);
 
   for (const [S, sx] of [['L', 1], ['R', -1]] as const) {
     const at = JOINTS[JI['eye' + S]].at, cy = Math.cos(EYE_YAW * sx), sy = Math.sin(EYE_YAW * sx);
@@ -164,7 +165,7 @@ export function buildGull() {
     const turn = (q: V3): V3 => [q[0] * cy + q[2] * sy, q[1], -q[0] * sy + q[2] * cy];
     // eyeball: crisp iris and pupil are modelled as rings around the gaze axis
     const rings: [number, V3][] = [[0, hex('#0C0B10')], [0.2, hex('#0C0B10')], [0.335, hex('#0C0B10')], [0.34, hex('#E9A92E')], [0.46, hex('#FFD45C')], [0.62, hex('#FFE48A')], [0.66, hex('#4A3520')], [0.72, hex('#4A3520')], [0.725, hex('#F3EEE4')], [1.0, hex('#E8E2D8')], [1.5, hex('#CFC8C0')], [2.3, hex('#CFC8C0')]];
-    const eye = new Mesh(), N = 28;
+    const eye = new Mesh(), N = lite ? 12 : 28;
     for (const [a, c] of rings) for (let k = 0; k <= N; k++) { const b = (k / N) * Math.PI * 2, d: V3 = [Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b), Math.cos(a)];
       eye.vert({ p: place(mul(d, EYE_R)), n: turn(d), c, m: [0.07, 0, 0, 0], ...rigid('eye' + S) }); }
     for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < N; k++) { const a = r * (N + 1) + k; eye.quad(a, a + N + 1, a + N + 2, a + 1); }
@@ -176,7 +177,7 @@ export function buildGull() {
     g.add(hl);
     // lids: half shells hinged on the eye axis, with the coral orbital ring on the rim
     for (const up of [1, -1]) {
-      const lid = sheet(20, 8, (u, v) => {
+      const lid = sheet(lite ? 10 : 20, lite ? 7 : 8, (u, v) => {
         const lon = u * Math.PI * 2, lat = v < 0.86 ? (v / 0.86) * Math.PI * 0.5 : Math.PI * 0.5, rr = v < 0.86 ? 1.085 : lerp(1.085, 0.985, (v - 0.86) / 0.14);
         const d: V3 = [Math.sin(lat) * Math.cos(lon), Math.cos(lat) * up, Math.sin(lat) * Math.sin(lon) * up];
         const rim = v > 0.7 ? 1 : 0;
@@ -186,7 +187,7 @@ export function buildGull() {
     }
     // brow: a tapered ridge of feathers that can lift and scowl
     const br: Sdf = (x, y, z) => { const p: V3 = [x * sx, y, z]; return smin(cone(p, [0.036, 1.116, 0.44], [0.1, 1.137, 0.408], 0.0135, 0.017), cone(p, [0.1, 1.137, 0.408], [0.155, 1.136, 0.325], 0.017, 0.006), 0.012); };
-    g.add(sculpt(br, sx > 0 ? [0, 1.08, 0.28] : [-0.19, 1.08, 0.28], sx > 0 ? [0.19, 1.18, 0.48] : [0, 1.18, 0.48], 0.0095, (p, n, ao) => ({ c: mul(mix3(SHADE, WHITE, smooth(-0.4, 0.5, n[1])), lerp(0.6, 1, ao)), m: [0.92, 0.2, 0, 0.5], ...rigid('brow' + S) }), 0.03));
+    part(sculpt(br, sx > 0 ? [0, 1.08, 0.28] : [-0.19, 1.08, 0.28], sx > 0 ? [0.19, 1.18, 0.48] : [0, 1.18, 0.48], 0.0095, (p, n, ao) => ({ c: mul(mix3(SHADE, WHITE, smooth(-0.4, 0.5, n[1])), lerp(0.6, 1, ao)), m: [0.92, 0.2, 0, 0.5], ...rigid('brow' + S) }), 0.03), 70);
 
     // legs
     const shank: Sdf = (x, y, z) => { const p: V3 = [x * sx, y, z];
@@ -196,7 +197,7 @@ export function buildGull() {
       return smin(d, sphere(p, [0.1, 0.036, 0.018], 0.021), 0.014) - 0.0008 * Math.sin(y * 260) * smooth(0.0, 0.03, z + 0.05); };
     const legPaint = (p: V3, n: V3, ao: number) => ({ c: mul(mix3(LEG, LEG_D, clamp(smooth(0.03, 0.0, Math.abs(p[1] - 0.235)) * 0.45 + 0.35 * smooth(0.2, -0.8, n[1]))), lerp(0.55, 1, ao)), m: [0.5, 0, 0, 0.25] as any });
     const x0 = sx > 0 ? 0.05 : -0.15, x1 = x0 + 0.1;
-    g.add(sculpt(shank, [x0, 0.0, -0.11], [x1, 0.33, 0.07], 0.0088, (p, n, ao) => { const k = smooth(0.225, 0.25, p[1] + (p[2] + 0.055) * 0.3); return { ...legPaint(p, n, ao), j: [JI['thigh' + S], JI['shank' + S]], w: [k, 1 - k] }; }, 0.04));
+    part(sculpt(shank, [x0, 0.0, -0.11], [x1, 0.33, 0.07], 0.0088, (p, n, ao) => { const k = smooth(0.225, 0.25, p[1] + (p[2] + 0.055) * 0.3); return { ...legPaint(p, n, ao), j: [JI['thigh' + S], JI['shank' + S]], w: [k, 1 - k] }; }, 0.04), 130);
     const toes: [number, number][] = [[-0.52, 0.128], [0.0, 0.15], [0.55, 0.126]];
     const foot: Sdf = (x, y, z) => {
       const p: V3 = [x * sx - 0.1, y, z - 0.02]; let d = sphere(p, [0, 0.022, 0.0], 0.022);
@@ -211,27 +212,27 @@ export function buildGull() {
       d = smin(d, web, 0.008);
       return smin(d, cone(p, [0, 0.026, 0], [-0.012, 0.012, -0.045], 0.011, 0.005), 0.01);
     };
-    g.add(sculpt(foot, [x0 - 0.05, -0.012, -0.055], [x1 + 0.05, 0.05, 0.215], 0.0092, (p, n, ao) => {
+    part(sculpt(foot, [x0 - 0.05, -0.012, -0.055], [x1 + 0.05, 0.05, 0.215], 0.0092, (p, n, ao) => {
       const q: V3 = [p[0] * sx - 0.1, p[1], p[2] - 0.02], r = Math.hypot(q[0], q[2]), a = Math.atan2(q[0], q[2]);
       const claw = toes.some(([ang, L]) => Math.abs(a - ang) < 0.12 && r > L * 1.03);
       const web = Math.min(...toes.map(([ang]) => Math.abs(a - ang))) * r > 0.017;
       const k = smooth(0.055, 0.1, p[2]), base = legPaint(p, n, ao);
       return { ...base, c: claw ? hex('#3A2C28') : web ? mix3(base.c, hex('#FFB65A'), 0.45) : base.c, j: [JI['foot' + S], JI['toes' + S]], w: [1 - k, k] };
-    }, 0.03));
+    }, 0.03), 300);
 
     // wing arm: a slim aerofoil under the coverts
     const arm: Sdf = (x, y, z) => { const p: V3 = [x * sx, y, z], k = clamp((p[0] - 0.13) / 0.78); const r = lerp(0.052, 0.018, Math.pow(k, 0.8));
       const q: V3 = [p[0], 0.68 + (p[1] - 0.68) * 2.0, 0.12 + (p[2] - 0.115) * 0.85]; return cone(q, [0.1, 0.68, 0.12], [0.9, 0.68, 0.12], r, r) * 0.6; };
-    g.add(sculpt(arm, sx > 0 ? [0.04, 0.62, 0.02] : [-0.95, 0.62, 0.02], sx > 0 ? [0.95, 0.74, 0.21] : [-0.04, 0.74, 0.21], 0.018, (p, n) => {
+    part(sculpt(arm, sx > 0 ? [0.04, 0.62, 0.02] : [-0.95, 0.62, 0.02], sx > 0 ? [0.95, 0.74, 0.21] : [-0.04, 0.74, 0.21], 0.018, (p, n) => {
       const x = p[0] * sx, a = smooth(0.32, 0.42, x), b = smooth(0.62, 0.72, x), c = smooth(0.16, 0.1, x);
       return { c: mix3(WHITE, GREY_L, smooth(-0.3, 0.25, n[1])), m: [0.9, 0.3, 0, 0.5], j: [JI.chest, JI['arm' + S], JI['fore' + S], JI['hand' + S]], w: [c, (1 - c) * (1 - a), a * (1 - b), b] };
-    }));
+    }), 90);
 
     // flight feathers and coverts, each on its own bone(s)
     let bone = WING_BASE + (sx > 0 ? 0 : BONES_PER_WING);
     for (const f of FEATHERS) {
       const b = bone, long = f.bones === 2; bone += f.bones;
-      const m = feather(f.len, f.width, 4, long ? 9 : 6, {
+      const m = feather(f.len, f.width, lite ? 2 : 4, lite ? (long ? 5 : 3) : long ? 9 : 6, {
         point: f.row === 'primary' ? lerp(0.3, 0.46, f.k) : long ? 0.22 : 0.42, camber: 0.09, droop: long ? 0.035 : 0.05, asym: f.row === 'primary' ? -0.22 : 0, color: featherLook(f),
         skin: (t) => { const k = smooth(0.25, 0.75, t); return long ? { j: [b, b + 1], w: [1 - k, k] } : rigid(b); },
       });
@@ -241,7 +242,7 @@ export function buildGull() {
 
   // tail fan
   for (let k = 0; k < TAIL_FEATHERS; k++) {
-    g.add(feather(TAIL_LEN * (1 - 0.1 * Math.abs(k / (TAIL_FEATHERS - 1) - 0.5) * 2), 0.098, 4, 7, { point: 0.18, camber: 0.07, droop: 0.02, asym: 0,
+    g.add(feather(TAIL_LEN * (1 - 0.1 * Math.abs(k / (TAIL_FEATHERS - 1) - 0.5) * 2), 0.098, lite ? 2 : 4, lite ? 4 : 7, { point: 0.18, camber: 0.07, droop: 0.02, asym: 0,
       color: (t, s) => mul(mix3(SHADE, WHITE, smooth(0.1, 0.6, t) * (1 - 0.35 * Math.abs(s) ** 3)), lerp(0.72, 1, smooth(0.1, 0.7, t))), skin: () => rigid(TAIL_BASE + k) }));
   }
 
