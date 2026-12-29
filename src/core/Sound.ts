@@ -49,8 +49,9 @@ export class Sound {
       case 'return': this.play('gull', { vol: 0.25, pan: rnd(-0.6, 0.6), gap: 0.5 }); break;
       case 'call': this.play('cackle', { vol: 0.75 }); this.gulls(Math.min(3, e.n ?? 1), 0.4, 0.45); break;
       case 'heave': this.gulls(2, 0.4); this.creakT = 0; break;
-      case 'anger': this.play('whistle', { at: g.guard.pos, vol: 0.75, wait: 0.25, gap: 1 }); break;
+      case 'anger': this.play('whistle', { at, vol: 0.75, wait: 0.25, gap: 1 }); break;
       case 'windup': this.play('cloth', { at, vol: 0.9, rate: 0.85, key: 'arm' }); break;
+      case 'swat': this.play('whoosh', { at, vol: 0.7, rate: 1.25, wait: 0.22, key: 'swat' }); break;
       case 'noticed': this.play('gasp', { at, vol: 0.9, gap: 0.4 }); break;
       case 'hit': this.play('slap', { vol: 0.75 }); this.play('gull', { vol: 0.6, rate: 1.3, wait: 0.05, gap: 0 }); break;
       case 'miss': this.play('soft', { at, vol: 0.6 }); break;
@@ -78,8 +79,8 @@ export class Sound {
     // now and then a bigger wave rolls in over it, somewhere along the shore
     this.waveT -= dt; if (this.waveT <= 0 && this.bank.wave) { const b = this.bank.wave[Math.floor(Math.random() * this.bank.wave.length)], rate = rnd(0.5, 0.78), len = b.duration / rate, t = c.currentTime, s = c.createBufferSource(), e = c.createGain(), vol = rnd(0.3, 0.7); s.buffer = b; s.playbackRate.value = rate; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + len * 0.35); e.gain.setValueAtTime(vol, t + len * 0.5); e.gain.linearRampToValueAtTime(0, t + len); s.connect(e); let end: AudioNode = e; if (c.createStereoPanner) { const q = c.createStereoPanner(); q.pan.value = rnd(-0.6, 0.6); e.connect(q); end = q; } end.connect(this.sea); s.start(t); this.waveT = len * rnd(0.7, 1.5); this.played.wave = (this.played.wave ?? 0) + 1; }
     this.cryT -= dt; if (this.cryT <= 0) { this.cryT = rnd(9, 20); this.play('gull', { vol: rnd(0.05, 0.1), rate: rnd(0.85, 1), pan: rnd(-0.7, 0.7), key: 'far' }); }
-    if (g.shots.length > this.shots) this.play('whoosh', { at: g.guard.pos, vol: 0.8 }); this.shots = g.shots.length;
-    const slip = g.guardState === 'slip'; if (slip && !this.slipping) this.play('thud', { at: g.guard.pos, vol: 1, wait: 0.45, gap: 0.2 }); this.slipping = slip;
+    if (g.shots.length > this.shots) this.play('whoosh', { at: g.shots[g.shots.length - 1].pos, vol: 0.8 }); this.shots = g.shots.length;
+    const down = g.watch.find((w) => w.state === 'slip'), slip = !!down; if (down && !this.slipping) this.play('thud', { at: down.p.pos, vol: 1, wait: 0.45, gap: 0.2 }); this.slipping = slip;
     if (g.cooler.lifting && g.phase === 'play') { this.creakT -= dt; if (this.creakT <= 0) { this.creakT = rnd(0.5, 0.9); this.play('creak', { at: g.cooler.pos, vol: 0.8, rate: 0.85 + g.cooler.k * 0.35 }); } }
     const s = Math.ceil(g.time); if (g.phase === 'play' && !g.lesson && s <= 10 && s > 0 && s < this.tickS) this.play('tick', { vol: 0.5, rate: s <= 3 ? 1.25 : 1 }); this.tickS = s;
   }

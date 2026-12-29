@@ -1,4 +1,4 @@
-import { ground, PROPS, PALMS, ROCKS, WORLD_R, SEA, NEST, COOLER } from './layout.ts';
+import { ground, PROPS, PALMS, ROCKS, WORLD_R, WIDE, WALK_X, WALK_Z, SEA, NEST, COOLER } from './layout.ts';
 
 export const CANOPY_R = 1.32, CANOPY_TOP = 2.5;
 interface Disc { x: number; z: number; r: number; top: number }
@@ -52,7 +52,7 @@ export function pushOut(pos: { x: number; y: number; z: number }, radius: number
   for (const d of discs) { if (pos.y > d.top - 0.05) continue; const l = Math.hypot(pos.x - d.x, pos.z - d.z), m = d.r + radius; if (l < m) away(d.x, d.z, m - l); }
   if (rockTop(pos.x, pos.z) > pos.y + 0.45) { let b = ROCKS[0], bd = Infinity; for (const r of ROCKS) { const d = Math.hypot(pos.x - r[0], pos.z - r[1]) / (r[2][0] + r[2][2]); if (d < bd) { bd = d; b = r; } } away(b[0], b[1], 0.08); }
 }
-export const inBounds = (x: number, z: number) => Math.hypot(x, z + 3) / WORLD_R;
+export const inBounds = (x: number, z: number) => Math.hypot(x / WIDE, z + 3) / WORLD_R;
 export const waterDepth = (x: number, z: number) => SEA - ground(x, z);
 /** How far a ray from a to b can go before the ground gets in the way. Props dissolve instead. */
 export function clearDistance(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
@@ -66,6 +66,6 @@ export function walkAround(pos: { x: number; y: number; z: number }, dir: { x: n
   for (const d of discs) { if (pos.y > d.top - 0.1) continue; const dx = d.x - pos.x, dz = d.z - pos.z, ahead = dx * dir.x + dz * dir.z, side = dx * dir.z - dz * dir.x, need = d.r + 0.45; if (ahead < -0.2 || ahead > need + 1.3 || Math.abs(side) > need) continue; const k = (1 - Math.abs(side) / need) * 1.8, s = side > 0 ? -1 : 1; dir.x += dir.z * s * k; dir.z -= dir.x * s * k; }
   for (const r of ROCKS) { const dx = pos.x - r[0], dz = pos.z - r[1], l = Math.hypot(dx, dz), need = Math.max(r[2][0], r[2][2]) + 0.8; if (l < need) { dir.x += (dx / l) * 2 * (1 - l / need) * 2; dir.z += (dz / l) * 2 * (1 - l / need) * 2; } }
   const wet = waterDepth(pos.x, pos.z); if (wet > 0.1) dir.z += (wet - 0.1) * 6;
-  if (Math.abs(pos.x) > 23) dir.x -= Math.sign(pos.x) * (Math.abs(pos.x) - 23); if (pos.z > 14) dir.z -= pos.z - 14;
+  if (Math.abs(pos.x) > WALK_X) dir.x -= Math.sign(pos.x) * (Math.abs(pos.x) - WALK_X); if (pos.z > WALK_Z) dir.z -= pos.z - WALK_Z;
   const l = Math.hypot(dir.x, dir.z) || 1; dir.x /= l; dir.z /= l;
 }

@@ -58,11 +58,8 @@ export function noiseTexture(N = 256) {
 }
 /** Top-down contact shading for the beach: soft dark pools under everything that stands on it. */
 export function groundShade(N: number, size: number, blobs: { x: number; z: number; r: number; k: number }[]) {
-  const px = new Uint8Array(N * N * 4);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const wx = (x / N - 0.5) * size, wz = (y / N - 0.5) * size; let o = 1;
-    for (const b of blobs) { const d = Math.hypot(wx - b.x, wz - b.z) / b.r; if (d < 1.7) o *= 1 - b.k * (1 - smooth(0.35, 1.7, d)); }
-    px.set([o * 255, 0, 0, 255], (y * N + x) * 4);
-  }
+  const px = new Uint8Array(N * N * 4), o = new Float32Array(N * N).fill(1), c = (w: number) => Math.min(N - 1, Math.max(0, Math.round((w / size + 0.5) * N)));
+  for (const b of blobs) { const R = b.r * 1.7; for (let y = c(b.z - R); y <= c(b.z + R); y++) for (let x = c(b.x - R); x <= c(b.x + R); x++) { const d = Math.hypot((x / N - 0.5) * size - b.x, (y / N - 0.5) * size - b.z) / b.r; if (d < 1.7) o[y * N + x] *= 1 - b.k * (1 - smooth(0.35, 1.7, d)); } }
+  for (let i = 0; i < N * N; i++) px.set([o[i] * 255, 0, 0, 255], i * 4);
   return png(N, N, px);
 }

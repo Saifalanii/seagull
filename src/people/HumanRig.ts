@@ -18,8 +18,9 @@ const cl = (x: number, l = 0, h = 1) => Math.min(h, Math.max(l, x));
 
 export class HumanRig {
   readonly mesh: THREE.SkinnedMesh; readonly pose = new HPose(); splat = 0;
-  readonly bones: THREE.Bone[]; private rest: THREE.Vector3[];
+  private full: THREE.BufferGeometry; private lean?: THREE.BufferGeometry; readonly bones: THREE.Bone[]; private rest: THREE.Vector3[];
   constructor(geometry: THREE.BufferGeometry, material: THREE.Material, shade?: THREE.BufferGeometry) {
+    this.full = geometry; this.lean = shade;
     this.bones = HJOINTS.map(() => new THREE.Bone());
     this.rest = HJOINTS.map((j) => new V(...j.at).sub(j.parent >= 0 ? new V(...HJOINTS[j.parent].at) : new V()));
     this.mesh = new THREE.SkinnedMesh(geometry, material);
@@ -28,6 +29,8 @@ export class HumanRig {
     // a leaner body casts the shadow
     if (shade) { const s = new THREE.SkinnedMesh(shade, material); s.bind(this.mesh.skeleton, this.mesh.bindMatrix); s.layers.set(2); s.boundingSphere = this.mesh.boundingSphere; this.mesh.add(s); } else this.mesh.layers.enable(2);
   }
+  /** People far down the beach are drawn with the lean body; nobody can tell from there. */
+  far(d: number) { const g = this.mesh.geometry; if (this.lean) { if (d > 24 && g === this.full) this.mesh.geometry = this.lean; else if (d < 22 && g !== this.full) this.mesh.geometry = this.full; } }
   bone(n: string) { return this.bones[HI[n]]; }
   private rot(n: string, pitch: number, yaw = 0, roll = 0) { this.bones[HI[n]].quaternion.setFromEuler(e.set(pitch, yaw, roll, 'YXZ')); }
   apply() {

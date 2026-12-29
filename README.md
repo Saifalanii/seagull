@@ -4,13 +4,15 @@ An original 3D arcade game about a mischievous seagull, built for iPhone Safari 
 
 - **Steal.** Belongings (teal rings) are the presents. You can carry three.
 - **Bring them to your nest,** on the roof of the lifeguard's own tower. Each one wins over a gull, which wears it from then on. Two or three at once score more.
-- **Lift.** With five gulls at your side, go to the cooler and stay close for five seconds. The gang carries it home and lunch rains on the chicks. The next day is shorter, with a quicker lifeguard.
-- **First round.** Three short scenes tell the story. Until the first delivery the clock stands still and the lifeguard stays at his tower.
+- **Lift.** With five gulls at your side, go to the cooler and stay close for five seconds. The gang carries it home and lunch rains on the chicks. The next day is shorter, with quicker lifeguards.
+- **First round.** Three short scenes tell the story. Until the first delivery the clock stands still and nobody bothers you.
 - **Gold light.** It always stands over the next place to go.
 - **Travel light.** Snacks and presents both slow you down, most of all when climbing, and a hit makes you drop everything you carry.
-- **Sneak.** Walk up to people in plain sight and they swat you. Come from behind or above.
-- **Drop.** Snacks (orange rings) fill the belly. Aim with the circle from the air; a hit puts the lifeguard down for four seconds.
-- **Call.** The gang mobs the lifeguard for a few seconds, then needs time to regroup.
+- **Sneak.** Come close and people grab a flip-flop and swat you, on the ground or flying low. The raised arm is the warning. From behind or from above you have longer.
+- **Two lifeguards.** One keeps the west half of the beach, the other the east. Only those near enough to notice come after you, until the last 30 seconds, when both do. They never throw at the same moment.
+- **Distance.** The bay is about 90 metres wide, with six groups of people. The nest is in the west and the cooler in the middle.
+- **Drop.** Snacks (orange rings) fill the belly. Aim with the circle from the air; a hit puts a lifeguard down for four seconds.
+- **Call.** The gang mobs the nearest lifeguard for a few seconds, then needs time to regroup.
 
 There is no sound yet.
 
@@ -36,7 +38,7 @@ npm run build    # production build in dist/
 | `src/gull/GullRig.ts` | Turns a pose into bones: wings, feathers, legs, face |
 | `src/gull/GullAnimator.ts` | Walk, run, flap, glide, brake, idle behaviour and foot planting |
 | `src/gull/GullBody.ts` | Movement on sand, in the air and on water |
-| `src/people/` | The lifeguard and sunbathers: shared skeleton, poses, walking |
+| `src/people/` | The lifeguards and sunbathers: shared skeleton, poses, walking |
 | `src/game/Game.ts` | The rules, with no page or drawing code, so checks can play it |
 | `src/game/Gang.ts` | The gang, the nest and chicks, carried loot, ropes |
 | `src/game/Hud.ts`, `Marks.ts` | Gang counter, next step, clock and warnings; rings, aiming circle and splats on the sand |
@@ -68,7 +70,7 @@ Recordings live in `sounds/` as `<cue>-<n>.mp3`; `tools/forge/sounds.ts` packs t
 | Chicks | the story, a delivery, lunch |
 | Wings, steps, landing, splash | moving |
 | Eating, burp | a snack; a full belly |
-| Whistle | the lifeguard gets angrier; time is up |
+| Whistle | the lifeguards get angrier; time is up |
 | Whoosh, slap, thud | a throw, a hit, someone falling |
 | Squish | a dropping lands |
 | Gasp | someone notices you |

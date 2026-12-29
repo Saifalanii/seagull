@@ -3,14 +3,14 @@ import { view } from '../core/view.ts';
 import { ground, NEST, COOLER } from '../world/layout.ts';
 import { GANG, type Game, type GameEvent } from './Game.ts';
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
-const MOODS = ['Practice: no rush', 'Lifeguard strolling', 'Lifeguard running', 'Lifeguard furious'];
+const MOODS = ['Practice: no rush', 'Lifeguards strolling', 'Lifeguards running', 'Lifeguards furious'];
 const again = (el: HTMLElement | SVGElement, c: string) => { el.classList.remove(c); void (el as HTMLElement).getBoundingClientRect(); el.classList.add(c); };
 /** Everything drawn as page elements: the gang, what to do next, the clock, warnings and the end card. */
 export class Hud {
-  private v = new THREE.Vector3(); private pops: { el: HTMLElement; at: THREE.Vector3; t: number; big: boolean }[] = []; private shown = { clock: '', belly: -1, mood: -1, crew: '', todo: '' }; private warnT = 0; /** replaces the line at the top during the intro */ caption = ''; /** shows what the chicks are dreaming of */ dream = false;
-  private clock = $('#clock'); private poop = $('#poop'); private call = $('#call'); private threat = $('#threat'); private guide = $('#guide'); private guideText = $('#guide b'); private mood = $('#mood'); private flash = $('#flash'); private crew = $('#crew'); private todo = $('#todo'); private heave = $('#heave'); private bar = $('#heave div'); say: (t: string) => void = () => {};
+  private v = new THREE.Vector3(); private pops: { el: HTMLElement; at: THREE.Vector3; t: number; big: boolean }[] = []; private shown = { clock: '', belly: -1, mood: -1, crew: '', todo: '' }; private warnT = [0, 0]; /** replaces the line at the top during the intro */ caption = ''; /** shows what the chicks are dreaming of */ dream = false;
+  private clock = $('#clock'); private poop = $('#poop'); private call = $('#call'); private threats = [$('#threat'), $('#threat').cloneNode(true) as HTMLElement]; private guide = $('#guide'); private guideText = $('#guide b'); private mood = $('#mood'); private flash = $('#flash'); private crew = $('#crew'); private todo = $('#todo'); private heave = $('#heave'); private bar = $('#heave div'); say: (t: string) => void = () => {};
   private readonly game: Game; private readonly camera: THREE.PerspectiveCamera;
-  constructor(game: Game, camera: THREE.PerspectiveCamera) { this.game = game; this.camera = camera; }
+  constructor(game: Game, camera: THREE.PerspectiveCamera) { this.game = game; this.camera = camera; this.threats[0].after(this.threats[1]); }
   pop(text: string, at: THREE.Vector3, cls = '') { const el = document.createElement('div'); el.className = 'pop ' + cls; el.textContent = text; $('#pops').append(el); this.pops.push({ el, at: at.clone().setY(at.y + 0.5), t: 0, big: cls.includes('big') }); if (this.pops.length > 8) this.pops.shift()!.el.remove(); }
   event(e: GameEvent) {
     const p = this.pop.bind(this), name = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -25,7 +25,7 @@ export class Hud {
       case 'call': p('Get him!', e.at!, 'loot big'); break; case 'ready': this.say('Your gang is complete. Go for the cooler!'); break; case 'heave': this.say('Stay close while they lift!'); break;
       case 'empty': this.say('Your belly is empty. Eat a snack first.'); again(this.poop, 'no'); break; case 'needair': this.say('Take off first, then aim with the circle.'); again(this.poop, 'no'); break;
       case 'nogang': this.say(e.n ? 'Your gang is still regrouping.' : 'No gang yet. Bring presents to your nest.'); again(this.call, 'no'); break;
-      case 'anger': if (!this.game.cooler.lifting) this.say(e.n === 3 ? 'The lifeguard is furious!' : 'The lifeguard is running now!'); break; case 'windup': this.warnT = 0.75; break;
+      case 'anger': if (!this.game.cooler.lifting) this.say(e.n === 3 ? 'Both lifeguards are furious!' : 'The lifeguards are running now!'); break; case 'windup': this.warnT[Math.max(0, this.game.watch.findIndex((w) => w.p.pos === e.at))] = 0.75; break;
     }
   }
   /** Puts a marker over a spot, or at the edge of the screen pointing to it. */
@@ -49,8 +49,7 @@ export class Hud {
       // the column of light is enough once the gull is in front of it; never cover the gull
       const [gx, gy] = this.at(this.v.copy(g.body.pos).setY(g.body.pos.y + 0.3)), dx = this.px - gx, dy = this.py - gy; this.guide.classList.toggle('on', Math.abs(dx) > 62 || dy > 40 || dy < -58); }
     const D = $('#dream'); D.classList.toggle('on', this.dream); if (this.dream) this.point(D, NEST.x + 0.2, NEST.y + 0.45, NEST.z, 60, 8);
-    this.warnT -= dt; const P = g.guard.pos, inside = this.point(this.threat, P.x, P.y + 2.05, P.z, 70, 22), on = play && !['patrol', 'slip', 'dazed', 'swarmed'].includes(g.guardState) && (!inside || this.warnT > 0);
-    this.threat.classList.toggle('on', on); this.threat.classList.toggle('now', this.warnT > 0);
+    g.watch.forEach((w, i) => { const el = this.threats[i], P = w.p.pos, warn = (this.warnT[i] -= dt) > 0, inside = this.point(el, P.x, P.y + 2.05, P.z, 70, 22), near = Math.hypot(P.x - g.body.pos.x, P.z - g.body.pos.z) < 22; el.classList.toggle('on', play && w.sees > 0 && !['patrol', 'slip', 'dazed', 'swarmed'].includes(w.state) && (inside ? warn : near)); el.classList.toggle('now', warn); });
     const W = view.w, H = view.h; for (let i = this.pops.length - 1; i >= 0; i--) { const q = this.pops[i], life = q.big ? 1.8 : 1.15; q.t += dt; if (q.t > life) { q.el.remove(); this.pops.splice(i, 1); continue; } const w = this.v.copy(q.at); w.y += q.t * 0.55; w.project(this.camera); q.el.style.opacity = w.z > 1 ? '0' : String(Math.min(1, (life - q.t) * 3)); q.el.style.transform = `translate(${Math.min(W - 90, Math.max(90, (w.x * 0.5 + 0.5) * W)).toFixed(1)}px,${Math.min(H - 40, Math.max(70, (-w.y * 0.5 + 0.5) * H)).toFixed(1)}px) translate(-50%,-50%) scale(${(q.t < 0.12 ? 0.6 + q.t * 5 : Math.max(1, 1.2 - (q.t - 0.12) * 2)).toFixed(2)})`; }
   }
   over(best: number, record: boolean) { const g = this.game, t = g.tally, n = g.mates.length; $('#final').textContent = String(g.score); $('#record').textContent = record && g.score ? 'New best!' : `Best ${best}`; $('#rank').textContent = g.won ? `Day ${g.day}: your chicks are full!` : n === GANG ? 'So close! Your chicks are still hungry.' : `Your chicks are still hungry. ${GANG - n} more gull${GANG - n === 1 ? '' : 's'} needed.`; const row = (a: string, b: string | number) => `<div><span>${a}</span><b>${b}</b></div>`; $('#tally').innerHTML = (g.won ? row('Time to spare', this.shown.clock) : row('Gang', `${n} of ${GANG}`)) + row('Presents delivered', t.loot) + row('Direct hits', t.splats) + row('Times you were hit', t.hits); }

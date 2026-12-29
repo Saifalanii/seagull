@@ -9,9 +9,12 @@ interface Look {
 }
 const LOOKS: Record<Cast, Look> = {
   guard: { skin: '#D99468', blush: '#C8694A', hair: '#5A3A22', belly: 0.25, chest: 1.24, hips: 0.98, limb: 1.14, bust: 0, jaw: 1.18, nose: 1.15, iris: '#4F7A8C', top: 'tank', topA: '#FFD166', bottom: 'shorts', botA: '#E8432F', hem: 0.62, hairStyle: 'cap', beard: 'moustache', zinc: true, whistle: true },
+  nico: { skin: '#7A4A30', blush: '#74382A', hair: '#1E1614', belly: 0.05, chest: 0.98, hips: 1.06, limb: 1.0, bust: 0.8, jaw: 0.94, nose: 0.9, iris: '#4A2E1C', top: 'tank', topA: '#FFD166', bottom: 'shorts', botA: '#E8432F', hem: 0.7, hairStyle: 'pony', zinc: true, whistle: true },
   rosa: { skin: '#8A5636', blush: '#7E3E2C', hair: '#241A18', belly: 0.35, chest: 1.0, hips: 1.2, limb: 1.06, bust: 1, jaw: 0.95, nose: 0.95, iris: '#4A2E1C', top: 'suit', topA: '#1FA59A', bottom: 'none', botA: '#1FA59A', hem: 0.8, hairStyle: 'bun', hat: true },
   bruno: { skin: '#F0B492', blush: '#E0705A', hair: '#A8A29A', belly: 1, chest: 1.12, hips: 1.1, limb: 1.05, bust: 0, jaw: 1.1, nose: 1.3, iris: '#5B7F57', top: null, topA: '#fff', bottom: 'shorts', botA: '#2C4A6E', hem: 0.6, hairStyle: 'bald', beard: 'full', sunburn: true },
   maya: { skin: '#EDBE98', blush: '#DD8468', hair: '#B5502A', belly: 0.05, chest: 0.9, hips: 1.04, limb: 0.92, bust: 0.7, jaw: 0.88, nose: 0.8, iris: '#4C8A5A', top: 'crop', topA: '#FF6B57', bottom: 'shorts', botA: '#2C4A6E', hem: 0.7, hairStyle: 'pony' },
+  otto: { skin: '#E9A984', blush: '#D86A52', hair: '#7A4524', belly: 0.8, chest: 1.18, hips: 1.05, limb: 1.12, bust: 0, jaw: 1.15, nose: 1.25, iris: '#4F7A8C', top: null, topA: '#fff', bottom: 'shorts', botA: '#1FA59A', hem: 0.62, hairStyle: 'bald', beard: 'moustache' },
+  lena: { skin: '#F2C3A0', blush: '#E08A6E', hair: '#E3B04B', belly: 0.2, chest: 0.96, hips: 1.1, limb: 0.98, bust: 0.85, jaw: 0.92, nose: 0.85, iris: '#3F7F9A', top: 'suit', topA: '#D9483B', bottom: 'none', botA: '#D9483B', hem: 0.8, hairStyle: 'bun' },
   finn: { skin: '#5F3B28', blush: '#5A2A20', hair: '#D9A24A', belly: 0, chest: 1.06, hips: 0.92, limb: 1.0, bust: 0, jaw: 1.02, nose: 1.0, iris: '#3A2416', top: null, topA: '#fff', bottom: 'shorts', botA: '#FF6B57', hem: 0.54, hairStyle: 'surfer' },
 };
 type M4 = [number, number, number, number];

@@ -31,7 +31,7 @@ export class Gang {
   fed() { this.cheer = 1; }
   private target(m: Mate, i: number, me: THREE.Vector3, yaw: number, foot: boolean, out: THREE.Vector3) {
     const g = this.game, s = Math.sin(yaw), c = Math.cos(yaw), t = this.time; let ground0 = false;
-    if (m.state === 'swarm') { const w = t * (3.4 + i * 0.35) + i * 1.26, r = 1.05 + 0.3 * Math.sin(t * 2 + i); out.set(g.guard.pos.x + Math.cos(w) * r, g.guard.pos.y + 1.55 + 0.45 * Math.sin(t * 3.1 + i * 2), g.guard.pos.z + Math.sin(w) * r); }
+    if (m.state === 'swarm') { const w = t * (3.4 + i * 0.35) + i * 1.26, r = 1.05 + 0.3 * Math.sin(t * 2 + i); out.set(g.mobbed.pos.x + Math.cos(w) * r, g.mobbed.pos.y + 1.55 + 0.45 * Math.sin(t * 3.1 + i * 2), g.mobbed.pos.z + Math.sin(w) * r); }
     else if (m.state === 'scatter') { const w = i * 1.3 + 0.6; out.set(Math.cos(w) * 26, 11 + i, Math.sin(w) * 20 - 6); if (m.t > m.back - 2.5) out.copy(me).add(b.set(0, 4, 0)); }
     else if (m.state === 'haul') { const k = g.cooler, q = ROPE[i], cy = Math.cos(k.yaw), sy = Math.sin(k.yaw), wide = g.won ? 1.9 : 1.5; out.set(k.pos.x + (q[0] * cy + q[1] * sy) * wide, k.pos.y + 2.15 + 0.12 * Math.sin(t * 5 + i * 2) + (g.won ? 0.2 : 0), k.pos.z + (-q[0] * sy + q[1] * cy) * wide); }
     else if (foot) { const q = WALK[i]; out.set(me.x + -c * q[0] + s * q[1], 0, me.z + s * q[0] + c * q[1]); out.y = support(out.x, out.z, me.y + 0.8); ground0 = out.y > -0.1; }

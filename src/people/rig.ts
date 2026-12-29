@@ -22,5 +22,5 @@ for (const [s, x] of [['L', 1], ['R', -1]] as const) {
 }
 export const HJOINTS = J;
 export const HI: Record<string, number> = Object.fromEntries(J.map((j, i) => [j.name, i]));
-export const CAST = ['guard', 'rosa', 'bruno', 'maya', 'finn'] as const;
+export const CAST = ['guard', 'nico', 'rosa', 'bruno', 'maya', 'finn', 'otto', 'lena'] as const;
 export type Cast = (typeof CAST)[number];

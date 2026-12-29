@@ -272,9 +272,9 @@ function island(seed: number): Mesh {
   return sculpt((x, y, z) => { let d = ellipsoid([x, y, z], [0, -0.1, 0], [2.2, 0.62, 0.8]); d = smin(d, ellipsoid([x, y, z], [0.7, 0, 0], [0.8, 0.95, 0.6]), 0.4); return d + 0.16 * fbm(x * 2 + seed, y * 2, z * 2, 4); }, [-2.6, -0.1, -1.2], [2.6, 1.2, 1.2], 0.13, (p, n, ao) => ({ c: mix3(hex('#C9B79A'), hex('#7FA98A'), smooth(0.45, 0.8, n[1]) * smooth(0.1, 0.2, p[1])), m: [1, 0, 0, 0] }), 0.3, 2);
 }
 
-function terrain(): { land: Mesh; water: Mesh } {
-  const NX = 128, NZ = 116, X = (u: number) => { const s = u * 2 - 1; return Math.sign(s) * (Math.abs(s) * 30 + Math.pow(Math.abs(s), 4) * 34); };
-  const Z = (v: number) => (v < 0.12 ? lerp(-48, -24, v / 0.12) : v < 0.52 ? lerp(-24, -4, (v - 0.12) / 0.4) : lerp(-4, 46, Math.pow((v - 0.52) / 0.48, 1.25)));
+function terrain(): { land: Record<string, Mesh>; water: Mesh } {
+  const NX = 200, NZ = 122, X = (u: number) => { const s = u * 2 - 1; return Math.sign(s) * (Math.abs(s) * 52 + Math.pow(Math.abs(s), 4) * 34); };
+  const Z = (v: number) => (v < 0.12 ? lerp(-48, -24, v / 0.12) : v < 0.52 ? lerp(-24, -4, (v - 0.12) / 0.4) : lerp(-4, 52, Math.pow((v - 0.52) / 0.48, 1.25)));
   const land = new Mesh(), water = new Mesh(), id = new Int32Array((NX + 1) * (NZ + 1)).fill(-1);
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
     const x = X(i / NX), z = Z(j / NZ), y = ground(x, z), e = 0.25, n = norm([ground(x - e, z) - ground(x + e, z), 2 * e, ground(x, z - e) - ground(x, z + e)]);
@@ -289,9 +289,12 @@ function terrain(): { land: Mesh; water: Mesh } {
   // out to the horizon
   const ring = 40, far = [0, 1, 2, 3, 4, 5].map((k) => 48 * Math.pow(1.72, k)); const deep = (x: number, z: number) => water.vert({ p: [x, 0, z], n: [0, 1, 0], c: [1, 0, 0], uv: [x, z], m: [0, 0, 0, 0] });
   for (let k = 0; k < 5; k++) { const base = water.v.length; for (let j = 0; j < 2; j++) for (let i = 0; i <= ring; i++) { deep((i / ring - 0.5) * 1400, -far[k + j]); } for (let i = 0; i < ring; i++) water.quad(base + ring + 1 + i, base + i, base + i + 1, base + ring + 2 + i); }
-  for (const s of [-1, 1]) { const b = water.v.length; for (const z of [-48, 700]) for (const x of [64, 700]) deep(s * x, z); s > 0 ? water.quad(b, b + 2, b + 3, b + 1) : water.quad(b, b + 1, b + 3, b + 2); }
-  { const b = water.v.length; for (const z of [46, 700]) for (const x of [-64, 64]) deep(x, z); water.quad(b, b + 2, b + 3, b + 1); }
-  return { land, water };
+  for (const s of [-1, 1]) { const b = water.v.length; for (const z of [-48, 700]) for (const x of [86, 700]) deep(s * x, z); s > 0 ? water.quad(b, b + 2, b + 3, b + 1) : water.quad(b, b + 1, b + 3, b + 2); }
+  { const b = water.v.length; for (const z of [52, 700]) for (const x of [-86, 86]) deep(x, z); water.quad(b, b + 2, b + 3, b + 1); }
+  // four strips, so the ones out of view are skipped
+  const strips: Record<string, Mesh> = {}, C = NX / 4;
+  for (let k = 0; k < 4; k++) { const m = (strips['land' + k] = new Mesh()); for (let j = 0; j <= NZ; j++) for (let i = 0; i <= C; i++) m.vert(land.v[q(k * C + i, j)]); for (let j = 0; j < NZ; j++) for (let i = 0; i < C; i++) { const a = j * (C + 1) + i; m.quad(a, a + C + 1, a + C + 2, a + 1); } }
+  return { land: strips, water };
 }
 
 /** Highest surface of a mesh on a coarse grid, so the gull can stand on the real shape. */
@@ -309,11 +312,11 @@ function heightGrid(m: Mesh, cell = 0.3) {
 
 export function buildBeach() {
   const make: Record<string, (v: number, k: number) => Mesh> = { umbrella: (v) => umbrella(v), towel, chair: (v) => chair(v), cooler, bucket: (v) => bucket(v), castle, ball, basket, flipflops, board: (v) => board(v), tower, boat, driftwood: (_v, k) => driftwood(k) };
-  const camps: Record<string, Mesh> = { campA: new Mesh(), campB: new Mesh(), campC: new Mesh(), campD: new Mesh() }, rocks = new Mesh(), scatter = new Mesh(), sky = new Mesh(), blobs: { x: number; z: number; r: number; k: number }[] = [];
+  const camps: Record<string, Mesh> = {}, rocks = new Mesh(), scatter = new Mesh(), sky = new Mesh(), blobs: { x: number; z: number; r: number; k: number }[] = [];
   PROPS.forEach((p, k) => {
     const full = make[p.kind](p.v ?? 0, k), m = p.kind === 'towel' ? full : simplify(full, Math.round((full.i.length / 3) * 0.48), 0.2), g = ground(...p.at), t = new Mesh(); t.place(m, [p.at[0], 0, p.at[1]], p.yaw, p.s ?? 1);
     const drape = p.kind === 'towel' || p.kind === 'flipflops' || p.kind === 'driftwood';
-    t.v = t.v.map((v) => ({ ...v, p: [v.p[0], v.p[1] + (drape ? ground(v.p[0], v.p[2]) : g), v.p[2]] })); camps[p.at[0] < -8 ? 'campA' : p.at[0] < 1.5 ? 'campB' : p.at[0] < 9 ? 'campC' : 'campD'].add(t);
+    t.v = t.v.map((v) => ({ ...v, p: [v.p[0], v.p[1] + (drape ? ground(v.p[0], v.p[2]) : g), v.p[2]] })); (camps['camp' + Math.floor((p.at[0] + 48) / 13)] ??= new Mesh()).add(t);
     if (p.ao) blobs.push({ x: p.at[0], z: p.at[1], r: p.ao, k: 0.42 }); if (p.kind === 'towel') blobs.push({ x: p.at[0], z: p.at[1], r: 0.95, k: 0.16 });
   });
   for (const p of PALMS) blobs.push({ x: p.at[0], z: p.at[1], r: 0.6, k: 0.45 });
@@ -321,20 +324,20 @@ export function buildBeach() {
   // rocks frame the headlands
   ROCKS.forEach(([x, z, s], k) => { rocks.place(rock(k + 1, s), [x, ground(x, z) + s[1] * 0.12, z], r() * 6); blobs.push({ x, z, r: Math.max(s[0], s[2]) * 1.0, k: 0.35 }); });
   // tideline treasures
-  for (let k = 0; k < 74; k++) { const x = (r() - 0.5) * 46, z = shoreZ(x) + 1.9 + r() * r() * 5, m = k % 9 === 0 ? starfish() : k % 3 === 0 ? sculpt((a, b, c) => ellipsoid([a, b, c], [0, 0, 0], [0.05, 0.026, 0.038]), [-0.07, -0.05, -0.06], [0.07, 0.05, 0.06], 0.024, () => ({ c: mix3(hex('#B8AFA3'), hex('#8D949B'), r()), m: [0.5, 0, 0, 0] })) : shell(k % 3 === 1 ? 0 : (k >> 2) % 3); scatter.place(m, [x, ground(x, z) + 0.002, z], r() * 6, 0.8 + r() * 0.7, (r() - 0.5) * 0.3); }
+  for (let k = 0; k < 130; k++) { const x = (r() - 0.5) * 84, z = shoreZ(x) + 1.9 + r() * r() * 5, m = k % 9 === 0 ? starfish() : k % 3 === 0 ? sculpt((a, b, c) => ellipsoid([a, b, c], [0, 0, 0], [0.05, 0.026, 0.038]), [-0.07, -0.05, -0.06], [0.07, 0.05, 0.06], 0.024, () => ({ c: mix3(hex('#B8AFA3'), hex('#8D949B'), r()), m: [0.5, 0, 0, 0] })) : shell(k % 3 === 1 ? 0 : (k >> 2) % 3); scatter.place(m, [x, ground(x, z) + 0.002, z], r() * 6, 0.8 + r() * 0.7, (r() - 0.5) * 0.3); }
   // dune fence: weathered posts and sagging rope
-  const posts: V3[] = []; for (let k = 0; k < 17; k++) { const x = -21 + k * 2.6, z = 12.9 + Math.sin(x * 0.21) * 1.2 + (r() - 0.5) * 0.3; if (Math.abs(x - 3) < 2) { posts.push([NaN, 0, 0]); continue; } const g = ground(x, z), h = 0.82 + r() * 0.14, l = (r() - 0.5) * 0.12; scatter.add(beam([x, g - 0.3, z], [x + l, g + h, z + l * 0.5], 0.085, 0.085, mul(BLEACH, 0.9 + r() * 0.15))); posts.push([x + l * 0.8, g + h - 0.12, z + l * 0.4]); }
+  const posts: V3[] = []; for (let k = 0; k < 33; k++) { const x = -42 + k * 2.6, z = 17.9 + Math.sin(x * 0.21) * 1.2 + (r() - 0.5) * 0.3; if (Math.abs(x - 3) < 2) { posts.push([NaN, 0, 0]); continue; } const g = ground(x, z), h = 0.82 + r() * 0.14, l = (r() - 0.5) * 0.12; scatter.add(beam([x, g - 0.3, z], [x + l, g + h, z + l * 0.5], 0.085, 0.085, mul(BLEACH, 0.9 + r() * 0.15))); posts.push([x + l * 0.8, g + h - 0.12, z + l * 0.4]); }
   for (let k = 0; k < posts.length - 1; k++) { const a = posts[k], b = posts[k + 1]; if (isNaN(a[0]) || isNaN(b[0])) continue; for (const dy of [0, -0.34]) scatter.add(rod([add(a, [0, dy, 0.05]), add(mix3(a, b, 0.5), [0, dy - 0.16, 0.05]), add(b, [0, dy, 0.05])], 0.015, hex('#CDB48A'), STRAW, 5, 8)); }
   // swim-line buoys
-  const buoys = new Mesh(); for (let k = 0; k < 11; k++) { const x = -15 + k * 3, z = -21.5 - 1.5 * Math.cos(k * 0.6); buoys.add(sculpt((a, b, c) => ellipsoid([a, b, c], [x, 0.05, z], [0.2, 0.17, 0.2]), [x - 0.27, -0.2, z - 0.27], [x + 0.27, 0.28, z + 0.27], 0.09, () => ({ c: k % 2 ? CREAM : CORAL, m: PLAIN }))); }
+  const buoys = new Mesh(); for (let k = 0; k < 21; k++) { const x = -39 + k * 3.9, z = -22.5 - 1.5 * Math.cos(k * 0.6); buoys.add(sculpt((a, b, c) => ellipsoid([a, b, c], [x, 0.05, z], [0.2, 0.17, 0.2]), [x - 0.27, -0.2, z - 0.27], [x + 0.27, 0.28, z + 0.27], 0.09, () => ({ c: k % 2 ? CREAM : CORAL, m: PLAIN }))); }
   for (let k = 0; k < 6; k++) { const a = -2.45 + k * 0.62 + (r() - 0.5) * 0.2, d = 230 + r() * 60; sky.place(cloud(k), [Math.sin(a + 1.0) * d, 46 + r() * 46, -Math.cos(a + 1.0) * d], -(a + 1.0), 17 + r() * 13); }
   const isl = new Mesh(); isl.place(island(1), [-120, -1, -235], 0.35, 24).place(island(5), [95, -1, -290], -0.2, 30);
   // plant positions, kept off the paths
   const grass: number[][] = [], shrubs: number[][] = [];
-  for (let k = 0; k < 9000 && grass.length < 620; k++) { const x = (r() - 0.5) * 74, z = 6 + r() * 30, y = ground(x, z), clump = fbm(x * 0.28, 5, z * 0.28, 2); if (y < 1.45 || clump < -0.02 - smooth(1.5, 3, y) * 0.2) continue; if (Math.abs(x - 3) < 1.5 && z < 18) continue; if (PROPS.some((p) => Math.hypot(p.at[0] - x, p.at[1] - z) < 1.7)) continue; grass.push([x, y - 0.03, z, r() * 6.28, 0.8 + r() * 0.75]); }
-  for (let k = 0; k < 4000 && shrubs.length < 34; k++) { const x = (r() - 0.5) * 62, z = 11 + r() * 16, y = ground(x, z); if (y < 1.6 || (Math.abs(x - 3) < 2 && z < 18) || shrubs.some((s) => Math.hypot(s[0] - x, s[2] - z) < 1.6)) continue; shrubs.push([x, y - 0.06, z, r() * 6.28, 0.8 + r() * 0.9]); blobs.push({ x, z, r: 0.75, k: 0.4 }); }
+  for (let k = 0; k < 14000 && grass.length < 900; k++) { const x = (r() - 0.5) * 112, z = 11 + r() * 30, y = ground(x, z), clump = fbm(x * 0.28, 5, z * 0.28, 2); if (y < 1.45 || clump < -0.02 - smooth(1.5, 3, y) * 0.2) continue; if (Math.abs(x - 3) < 1.5 && z < 23) continue; if (PROPS.some((p) => Math.hypot(p.at[0] - x, p.at[1] - z) < 1.7)) continue; grass.push([x, y - 0.03, z, r() * 6.28, 0.8 + r() * 0.75]); }
+  for (let k = 0; k < 6000 && shrubs.length < 52; k++) { const x = (r() - 0.5) * 100, z = 16 + r() * 16, y = ground(x, z); if (y < 1.6 || (Math.abs(x - 3) < 2 && z < 23) || shrubs.some((s) => Math.hypot(s[0] - x, s[2] - z) < 1.6)) continue; shrubs.push([x, y - 0.06, z, r() * 6.28, 0.8 + r() * 0.9]); blobs.push({ x, z, r: 0.75, k: 0.4 }); }
   const P = palm(), T = terrain();
   const round = (a: number[][]) => a.map((q) => q.map((n) => +n.toFixed(3)));
   const lean = (m: Mesh, k: number) => simplify(m, Math.round((m.i.length / 3) * k), 0.1);
-  return { meshes: { land: T.land, water: T.water, ...camps, rocks: lean(rocks, 0.5), scatter: lean(scatter, 0.4), buoys, clouds: lean(sky, 0.42), islands: isl, sailboat: sailboat(), palmTrunk: lean(P.trunk, 0.5), palmLeaves: P.leaves, grass: grassTuft(), shrub: shrub() }, blobs, meta: { rocks: heightGrid(rocks), grass: round(grass), shrubs: round(shrubs) } };
+  return { meshes: { ...T.land, water: T.water, ...camps, rocks: lean(rocks, 0.5), scatter: lean(scatter, 0.4), buoys, clouds: lean(sky, 0.42), islands: isl, sailboat: sailboat(), palmTrunk: lean(P.trunk, 0.5), palmLeaves: P.leaves, grass: grassTuft(), shrub: shrub() }, blobs, meta: { rocks: heightGrid(rocks), grass: round(grass), shrubs: round(shrubs) } };
 }

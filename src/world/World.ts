@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Baked } from '../core/assets.ts';
 import { surface, shared, SUN_DIR, SUN_COLOR, FOG_COLOR } from '../core/materials.ts';
 import type { Stage } from '../core/Stage.ts';
-import { ground, PALMS } from './layout.ts';
+import { ground, PALMS, SPAN } from './layout.ts';
 
 const WIND = /* glsl */ `
   #ifdef USE_INSTANCING
@@ -65,7 +65,7 @@ export class World {
       color: `
         vec2 q = vWPos.xz;
         s1 = texture2D(uSand, q * 0.31); s2 = texture2D(uSand, q.yx * 0.083 + 0.37);
-        float ao = texture2D(uGround, q / 72.0 + 0.5).r;
+        float ao = texture2D(uGround, q / ${SPAN}.0 + 0.5).r;
         float edge = vWPos.y + (texture2D(uNoise, q * 0.07).r - 0.5) * 0.22;
         wet = smoothstep(0.27, 0.12, edge);
         float grain = s1.a - 0.5; float near = clamp(1.0 - length(vViewPosition) * 0.09, 0.0, 1.0);
@@ -79,11 +79,11 @@ export class World {
         vec2 bump = (s1.xy - 0.5) * 1.5 * (0.35 + 0.65 * near) + (s2.xy - 0.5) * 1.0;
         bump *= 1.0 - 0.85 * wet;
         normal = normalize(normal + mat3(viewMatrix) * vec3(bump.x, 0.0, bump.y));` });
-    const land = new THREE.Mesh(G.land, sand); land.receiveShadow = true; add(land);
+    for (const n in G) if (n.startsWith('land')) { const land = new THREE.Mesh(G[n], sand); land.receiveShadow = true; add(land); }
 
     const props = surface({ name: 'props', seeThrough: true, side: THREE.DoubleSide, vertex: WIND, color: DETAIL });
     const solid = surface({ name: 'solid', seeThrough: true, vertex: WIND, color: DETAIL });
-    for (const n of ['campA', 'campB', 'campC', 'campD']) { const m = new THREE.Mesh(G[n], props); m.castShadow = m.receiveShadow = true; add(m); }
+    for (const n in G) if (n.startsWith('camp')) { const m = new THREE.Mesh(G[n], props); m.castShadow = m.receiveShadow = true; add(m); }
     for (const n of ['rocks', 'scatter']) { const m = new THREE.Mesh(G[n], n === 'scatter' ? props : solid); m.castShadow = m.receiveShadow = true; add(m); }
     this.buoys = add(new THREE.Mesh(G.buoys, solid)) as THREE.Mesh;
     this.boat = add(new THREE.Mesh(G.sailboat, props)) as THREE.Mesh; this.boat.position.set(-60, 0, -120); this.boat.rotation.y = 1.2; this.boat.scale.setScalar(1.6);
@@ -152,14 +152,16 @@ export class World {
     const sea = new THREE.Mesh(G.water, this.water); sea.frustumCulled = false; sea.renderOrder = 10; add(sea);
 
     // The sun never moves, so the beach's shadows are drawn once at full quality and then reused.
-    sun.castShadow = true; const sc = sun.shadow.camera; sc.left = -34; sc.right = 34; sc.top = 27; sc.bottom = -27; sc.near = 5; sc.far = 130; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.09; sun.shadow.bias = -0.0008; sun.shadow.radius = 1.4;
+    sun.castShadow = true; const sc = sun.shadow.camera; { // fitted round everything that stands on the beach
+      const m = new THREE.Matrix4().lookAt(SUN_DIR, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)).invert(), box = new THREE.Box3(); for (const x of [-48, 48]) for (const y of [0, 5]) for (const z of [-15, 23]) box.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(m));
+      const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), at = c.clone().applyMatrix4(m.invert()); sun.target.position.copy(at); sun.position.copy(at).addScaledVector(SUN_DIR, 80); sc.left = -s.x / 2; sc.right = s.x / 2; sc.top = s.y / 2; sc.bottom = -s.y / 2; sc.near = 5; sc.far = 160; sun.shadow.mapSize.set(3072, Math.round((3072 * s.y) / s.x)); } sun.shadow.normalBias = 0.09; sun.shadow.bias = -0.0008; sun.shadow.radius = 1.4;
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   }
 
   update(t: number, camera: THREE.Camera) {
     shared.uTime.value = t;
     this.clouds.rotation.y = t * 0.0011; this.clouds.position.x = camera.position.x; this.clouds.position.z = camera.position.z;
-    this.boat.position.x = -70 + ((t * 0.9) % 150); this.boat.position.y = Math.sin(t * 0.8) * 0.12; this.boat.rotation.z = Math.sin(t * 0.7) * 0.05 + 0.06; this.boat.rotation.y = Math.PI / 2;
+    this.boat.position.x = -90 + ((t * 0.9) % 190); this.boat.position.y = Math.sin(t * 0.8) * 0.12; this.boat.rotation.z = Math.sin(t * 0.7) * 0.05 + 0.06; this.boat.rotation.y = Math.PI / 2;
     this.buoys.position.y = Math.sin(t * 1.1) * 0.05;
   }
 }

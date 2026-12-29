@@ -3,7 +3,7 @@ const TAU = Math.PI * 2, REST = new HPose();
 export const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const sm = (a: number, b: number, x: number) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const { sin, cos, PI } = Math;
-export type Act = 'stand' | 'hips' | 'walk' | 'run' | 'throw' | 'whistle' | 'slip' | 'wipe' | 'fist' | 'grab' | 'panic' | 'lie' | 'sit' | 'lounge' | 'hold' | 'gasp' | 'search' | 'duck' | 'perch';
+export type Act = 'stand' | 'hips' | 'walk' | 'run' | 'throw' | 'whistle' | 'slip' | 'wipe' | 'fist' | 'grab' | 'panic' | 'lie' | 'sit' | 'lounge' | 'hold' | 'gasp' | 'search' | 'duck' | 'perch' | 'swat';
 /** Fills p with the pose for an act. t: seconds in the act, g: gait phase, v: speed. */
 export function strike(p: HPose, act: Act, t: number, g: number, v: number, seed: number) {
   Object.assign(p, REST); const br = sin(t * 1.8 + seed), sway = sin(t * 0.8 + seed * 2);
@@ -35,6 +35,10 @@ export function strike(p: HPose, act: Act, t: number, g: number, v: number, seed
       p.raiseR = 0.2 + w * 1.75 + h * 1.0; p.swingR = -w * 0.35 + h * 1.55; p.elbowR = 0.2 + w * 1.5 + h * 0.15; p.turnR = -w * 1.1; p.raiseL = 0.2 + w * 0.95; p.swingL = w * 1.1 - h * 0.6; p.elbowL = 0.3 + h * 0.7;
       p.footLz = 0.14 * w + 0.24 * sm(0.4, 0.58, t) * (1 - sm(1, 1.3, t)); p.footLy = w * 0.1 * (1 - sm(0.42, 0.56, t)); p.footRz = -0.16 * Math.max(w, h); p.footRp = h * 0.6; p.footRy = h * 0.05; p.y = -0.05 * (w + h); p.z = -w * 0.06 + h * 0.12;
       p.headYaw = -p.twist * 0.9 - p.yaw; p.scowl = 1; p.mouth = h * 0.8; p.head = -0.15 * w; break; }
+    case 'swat': { // arm up as a warning, then down hard
+      const w = sm(0, 0.2, t) * (1 - sm(0.32, 0.42, t)), h = sm(0.3, 0.42, t) * (1 - sm(0.62, 0.95, t));
+      p.twist = -w * 0.5 + h * 0.6; p.yaw = -w * 0.15 + h * 0.2; p.spine = -w * 0.16 + h * 0.55; p.pitch = h * 0.24; p.raiseR = 0.25 + w * 2.0 + h * 0.5; p.swingR = w * 0.5 + h * 1.35; p.elbowR = 0.2 + w * 1.15 + h * 0.1; p.raiseL = 0.3 + w * 0.4; p.swingL = w * 0.7 - h * 0.4; p.elbowL = 0.5 + w * 0.5;
+      p.footLz = 0.22 * h; p.footRz = -0.14 * Math.max(w, h); p.footRp = h * 0.4; p.y = -0.03 * w - 0.1 * h; p.head = -0.1 * w - 0.25 * h; p.scowl = 1; p.mouth = 0.3 + h * 0.5; break; }
     case 'whistle': { const k = sm(0, 0.2, t); p.raiseR = 0.35 * k; p.swingR = 1.05 * k; p.elbowR = 0.2 + 2.0 * k; p.turnR = 0.5 * k; p.raiseL = 0.15 + k * 0.5; p.swingL = k * 1.35; p.elbowL = 0.25 * (1 - k); p.spine = -0.08 * k; p.chest = 0.02 * tremble * k; p.scowl = 1; p.lid = -0.25; p.y = -0.02; p.footLz = 0.12; p.footRz = -0.12; break; }
     case 'slip': { // feet fly out, lands on his bottom, wipes his eyes, gets back up
       const f = sm(0, 0.42, t), up = sm(3.25, 3.95, t), dn = f * (1 - up), air = sin(PI * cl(t / 0.45)), wi = sm(0.95, 1.2, t) * (1 - sm(3.0, 3.3, t)), bounce = sin(PI * cl((t - 0.42) / 0.22)) * 0.07 * (t > 0.42 ? 1 : 0);
