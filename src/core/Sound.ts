@@ -74,7 +74,8 @@ export class Sound {
   }
   /** the chicks */ peep(n = 7) { for (let i = 0; i < n; i++) this.play('gull', { vol: 0.24, rate: 2 + Math.random() * 0.35, wait: i * 0.3 + Math.random() * 0.12, gap: 0 }); }
   takeoff() { this.play('flap', { vol: 0.7, rate: 0.9 }); }
-  flap(glide: number) { this.play('flap', { vol: 0.24 * glide, rate: 1.05, key: 'beat', gap: 0.18 }); }
+  /** wing beats: only the first few of a climb, fading out. Hovering and cruising are silent. */
+  flap(climb: number) { if (climb > 0.05) this.play('flap', { vol: 0.2 * climb, rate: 1.05, key: 'beat', gap: 0.18 }); }
   step(speed: number, wet: boolean) { if (wet) this.play('splash', { vol: 0.14, rate: 1.5, key: 'wade', gap: 0.15 }); else this.play('step', { vol: 0.13 + Math.min(0.14, speed * 0.03), rate: 1.35, gap: 0.09 }); }
   land(k: number, water: boolean) { if (water) this.play('splash', { vol: 0.6 }); else this.play('soft', { vol: 0.4 + k * 0.5, rate: 1.1 }); }
   tap() { this.play('tap', { vol: 0.4 }); }

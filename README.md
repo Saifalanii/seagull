@@ -19,7 +19,7 @@ An original 3D arcade game about a mischievous seagull, built for iPhone Safari 
 | Person | How to get them away |
 |---|---|
 | Otto | A dropping on his head: he runs to the sea to wash |
-| Rosa | Snatch her snack: she chases you until you are more than nine metres off, looks around and walks home |
+| Rosa | Fly right at her: you snatch her snack, and she storms off for a new one |
 | Bruno | He sleeps. Tiptoe; running or flapping close by wakes him |
 | Maya | Tap Call near her with at least one gull |
 | Finn | Goes for a swim every half minute or so |

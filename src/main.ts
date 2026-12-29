@@ -55,7 +55,7 @@ async function start() {
     if (e === 'splash') { fx.splash(body.pos, 22); cam.bump(k); }
   };
   const ground0 = (b: GullBody) => (b.mode === 'float' ? -1 : 1);
-  anim.onFlap = () => sound.flap(body.mode === 'air' ? 1 : 0.4); anim.onStep = (at, _s, speed) => { sound.step(speed, at.y < 0.02); if (at.y < 0.02) fx.splash(at, 2); else { fx.print(at, rig.mesh.rotation.y); if (speed > 2.6) fx.puff(at, 2, 0.45); } };
+  let climbT = 0; anim.onFlap = () => sound.flap(body.mode === 'air' && body.vy > 1 ? 1 - climbT / 1.1 : 0); anim.onStep = (at, _s, speed) => { sound.step(speed, at.y < 0.02); if (at.y < 0.02) fx.splash(at, 2); else { fx.print(at, rig.mesh.rotation.y); if (speed > 2.6) fx.puff(at, 2, 0.45); } };
 
   // ---------- size and adaptive resolution ----------
   let ratio = 1; const cap = () => Math.min(devicePixelRatio || 1, save.quality === 'low' ? 1.25 : 2);
@@ -97,7 +97,7 @@ async function start() {
   /** A set-piece view of a spot, pushed left so a card fits on the right. */
   const frame3 = (x: number, y: number, z: number, a: number, el: number, d: number, left: number) => { camera.position.set(x + Math.sin(a) * Math.cos(el) * d, y + Math.sin(el) * d, z + Math.cos(a) * Math.cos(el) * d); camera.up.set(0, 1, 0); const lx = Math.cos(a) * left, lz = -Math.sin(a) * left; camera.position.x += lx; camera.position.z += lz; camera.lookAt(x + lx, y, z + lz); camera.updateMatrixWorld(); };
   const tick = (dt: number) => {
-    time += dt; if (intro >= 0 && (introT += dt) > INTRO[intro][0]) { intro++; showIntro(); }
+    climbT = body.mode === 'air' && body.vy > 1 ? climbT + dt : Math.max(0, climbT - dt * 2); time += dt; if (intro >= 0 && (introT += dt) > INTRO[intro][0]) { intro++; showIntro(); }
     acc += dt; while (acc >= H) { body.step(H, game.phase === 'play' ? (intro >= 0 ? STILL : controls.state) : game.phase === 'over' && game.won ? (game.feast ? HOVER : AWAY) : STILL, game.phase === 'over' && game.won ? Math.atan2(NEST.x - body.pos.x, NEST.z - body.pos.z) : cam.yaw); acc -= H; }
     const a = acc / H, dy = Math.atan2(Math.sin(body.yaw - body.prevYaw), Math.cos(body.yaw - body.prevYaw)), yaw = body.prevYaw + dy * a; pos.lerpVectors(body.prev, body.pos, a);
     document.body.classList.toggle('air', body.mode === 'air'); rig.mesh.position.copy(pos); rig.mesh.rotation.y = yaw; rig.mesh.updateMatrixWorld(); anim.update(dt, pos, yaw);

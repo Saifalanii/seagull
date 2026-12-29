@@ -8,7 +8,7 @@ const THE: Record<string, string> = { sunglasses: 'the sunglasses', wallet: 'the
 /** when someone leaves their things alone */
 /** The long goal at a glance: a chick that grows with every lunch, and flies after the last. */
 export const growth = (n: number, fresh = false) => `<span class="grow" role="img" aria-label="${n} of ${BROOD} lunches">` + Array.from({ length: BROOD }, (_, i) => `<svg class="${i < n ? 'on' : ''}${fresh && i === n - 1 ? ' new' : ''}" style="width:${i === BROOD - 1 ? 46 : 17 + i * 2.6}px" viewBox="${i === BROOD - 1 ? '0 0 64 44' : '0 0 32 32'}"><use href="#${i === BROOD - 1 ? 'gull' : 'chick'}"/></svg>`).join('') + '</span>';
-const AWAY: Record<string, string> = { otto: 'Yuck! Otto runs to the sea to wash.', rosa: 'Rosa wants her snack back! Lead her away.', maya: 'Maya runs from your gang!', finn: 'Finn is off for a swim.', lena: 'Crash! She chases him off. Take it!' };
+const AWAY: Record<string, string> = { otto: 'Yuck! Otto runs to the sea to wash.', rosa: 'Rosa storms off for a new snack. Take it!', maya: 'Maya runs from your gang!', finn: 'Finn is off for a swim.', lena: 'Crash! She chases him off. Take it!' };
 const again = (el: HTMLElement | SVGElement, c: string) => { el.classList.remove(c); void (el as HTMLElement).getBoundingClientRect(); el.classList.add(c); };
 /** Everything drawn as page elements: the gang, what to do next, the clock, warnings and the end card. */
 export class Hud {
@@ -62,9 +62,9 @@ export class Hud {
   /** What stands between you and the next present, in one line. */
   private clue(): string {
     const g = this.game, it = g.target; if (!it) return 'Your present is on its way back to its owner'; const the = THE[it.kind], f = g.person(it.spot?.owner), who = f ? f.who[0].toUpperCase() + f.who.slice(1) : ''; if (g.tug.k > 0) return 'Pull! Stay still';
-    if (it.by) return `${who} took ${the} along! Stay away until things calm down`; if (it.loose) return `Pick up ${the} again, quick!`; if (!f) return `Nobody is watching ${the}. Land and pull it loose`; if (f.who === 'bruno' && f.mood === 'calm') return `Bruno sleeps next to ${the}. Land and tiptoe`; if (f.who === 'rosa' && f.mood === 'chase') return g.free(it) ? `Shake Rosa off, then come back for ${the}` : 'Rosa is after you! Lead her away'; if (g.free(it)) return `Quick! Land and pull at ${the}`;
+    if (it.by) return `${who} took ${the} along! Stay away until things calm down`; if (it.loose) return `Pick up ${the} again, quick!`; if (!f) return `Nobody is watching ${the}. Land and pull it loose`; if (f.who === 'bruno' && f.mood === 'calm') return `Bruno sleeps next to ${the}. Land and tiptoe`; if (g.free(it)) return `Quick! Land and pull at ${the}`;
     switch (f.who) {
-      case 'otto': return `Otto has ${the}. ` + (f.mood === 'wash' ? 'There he goes!' : g.belly ? 'Drop one on his head' : 'Eat a snack, then drop one on him'); case 'rosa': return `Rosa has ${the}. Snatch her snack!`;
+      case 'otto': return `Otto has ${the}. ` + (f.mood === 'wash' ? 'There he goes!' : g.belly ? 'Drop one on his head' : 'Eat a snack, then drop one on him'); case 'rosa': return `Rosa has ${the}. ${f.mood === 'fetch' ? 'There she goes!' : 'Fly right at her and snatch her snack'}`;
       case 'maya': return `Maya has ${the}. ` + (f.mood === 'flee' ? 'There she goes!' : 'She fears gulls: tap Call near her'); case 'finn': return `Finn has ${the}. ` + (f.mood === 'swim' ? 'There he goes!' : 'Wait for his swim');
       case 'lena': return `Lena has ${the}. ${g.watch.some((q) => q.to) ? 'A lifeguard is running to her. Back off and watch!' : 'Fly close to annoy her'}`; default: return `${who} woke up! Back off until he dozes off`;
     }
