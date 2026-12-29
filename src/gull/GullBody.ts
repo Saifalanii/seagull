@@ -96,7 +96,7 @@ export class GullBody {
     const diff = steering ? wrap(want - this.yaw) : 0, top = Math.min(1, mag * 1.15) * 7 * (1 - 0.34 * this.load) * (near ? 0.45 : 1);
     this.speed = damp(this.speed, steering ? top * Math.max(0.15, Math.cos(Math.min(Math.abs(diff), 1.5))) : 0, steering ? 4.5 : 5.5, dt);
     this.yawRate = damp(this.yawRate, Math.max(-1, Math.min(1, diff * 1.8)) * 4.6, 12, dt); this.yaw += this.yawRate * dt;
-    const nk = Math.min(1, Math.max(0, (10 - Math.hypot(x - NEST.x, z - NEST.z)) / 6)), low = Math.max(ground(x, z), 0) + CRUISE, goal = low + Math.max(0, NEST.y + 1 - low) * nk * nk * (3 - 2 * nk) + this.lift, clear = Math.max(goal, floor0 + 0.9), climb = 3.6 - 1.9 * this.load;
+    const nk = Math.min(1, Math.max(0, (10 - Math.hypot(x - NEST.x, z - NEST.z)) / 6)), low = Math.max(ground(x, z), 0) + CRUISE, goal = low + Math.max(Math.max(0, NEST.y + 1 - low) * nk * nk * (3 - 2 * nk), this.lift), clear = Math.max(goal, floor0 + 0.9), climb = 3.6 - 1.9 * this.load;
     const up = this.landing ? (near ? -1.5 : -Math.min(5, 1.5 + (h - 1) * 1.6)) : this.airTime < 0.4 ? climb : Math.max(-2.5, Math.min(climb, (clear - this.pos.y) * 2.4));
     this.vy = damp(this.vy, up, 6, dt); this.flapping = !this.landing && (this.vy > 0.5 || this.speed < 5 || (this.airTime % 3.2) < 1.5);
     this.pos.x += Math.sin(this.yaw) * this.speed * dt; this.pos.z += Math.cos(this.yaw) * this.speed * dt; this.pos.y += this.vy * dt;

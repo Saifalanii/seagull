@@ -39,7 +39,7 @@ export class Game {
   readonly mates: Mate[] = []; readonly hoard: Kind[] = []; readonly cooler = { pos: new THREE.Vector3(COOLER.x, ground(COOLER.x, COOLER.z), COOLER.z), yaw: 0.35, tilt: 0, k: 0, lifting: false, mesh: null as unknown as THREE.Mesh }; private swarmFor = 0; private handsT = 0;
   get ready() { let n = 0; for (const m of this.mates) if (m.state === 'follow' || m.state === 'haul') n++; return n; }
   /** what to do next, for the pointer and the line of text at the top */
-  get aimFor(): 'steal' | 'nest' | 'cooler' | 'wait' | 'heave' { return this.cooler.lifting ? 'heave' : this.ready >= GANG ? 'cooler' : this.bag.length && (this.bag.length >= CARRY || this.bag.length + this.mates.length >= GANG || dist(this.body.pos, NEST.x, NEST.z) < 12) ? 'nest' : this.mates.length >= GANG ? 'wait' : 'steal'; }
+  get aimFor(): 'steal' | 'nest' | 'cooler' | 'wait' | 'heave' { return this.cooler.lifting ? 'heave' : this.ready >= GANG ? 'cooler' : this.bag.length && (this.lesson || this.bag.length >= CARRY || this.bag.length + this.mates.length >= GANG || dist(this.body.pos, NEST.x, NEST.z) < 12) ? 'nest' : this.mates.length >= GANG ? 'wait' : 'steal'; }
   readonly items: Item[] = []; readonly shots: Shot[] = []; readonly folk: Folk[] = []; readonly guard: Person; guardState: GuardState = 'patrol';
   /** predicted landing of a dropping released now; lit when it would hit */
   readonly aim = { show: false, on: false, x: 0, y: 0, z: 0, hot: false };
@@ -62,6 +62,10 @@ export class Game {
   private stock(s: Spot) { const kind = s.pick[s.n++ % s.pick.length], y = ground(s.x, s.z); this.items.push({ kind, spot: s, pos: new THREE.Vector3(s.x, y + 0.02, s.z), vel: new THREE.Vector3(), loose: false, life: 1e9, mesh: this.mesh(kind), bob: Math.random() * 6, grace: 0 }); }
   private loose(kind: Kind, from: THREE.Vector3, vx: number, vy: number, vz: number, life: number) { this.items.push({ kind, spot: null, pos: from.clone(), vel: new THREE.Vector3(vx, vy, vz), loose: true, life, mesh: this.mesh(kind), bob: 0, grace: 0.7 }); }
 
+  /** first delivery ever: the clock waits and nobody bothers you */
+  lesson = false;
+  /** nearest belonging to steal, for the pointer */
+  get mark(): THREE.Vector3 | null { let best = 1e9, p: THREE.Vector3 | null = null; for (const it of this.items) { if (isFood(it.kind)) continue; const d = dist(this.body.pos, it.pos.x, it.pos.z); if (d < best) { best = d; p = it.pos; } } return p; }
   /** each heist you pull off makes the next day shorter and the lifeguard quicker */
   day = 1; get pace() { return 1 + Math.min(5, this.day - 1) * 0.06; }
   start(day = 1) {
@@ -84,7 +88,7 @@ export class Game {
   }
   /** Loot only counts once it is in the nest, and the nest is only reachable by air. */
   private bank() {
-    const B = this.body, n = this.bag.length; if (!n || B.pos.y < NEST.y - 0.25 || dist(B.pos, NEST.x, NEST.z) > 1.7) return; let v = 0; for (const k of this.bag) { v += VALUE[k]; this.hoard.push(k); } v = Math.round(v * BONUS[n - 1]); this.bag.length = 0; this.score += v; this.tally.loot += n; this.beakT = 0; a.set(NEST.x, NEST.y + 0.4, NEST.z); this.onEvent({ type: 'bank', at: a, n: v, text: String(n) });
+    const B = this.body, n = this.bag.length; if (!n || B.pos.y < NEST.y - 0.25 || dist(B.pos, NEST.x, NEST.z) > 1.7) return; let v = 0; for (const k of this.bag) { v += VALUE[k]; this.hoard.push(k); } v = Math.round(v * BONUS[n - 1]); this.bag.length = 0; this.score += v; this.tally.loot += n; this.beakT = 0; if (this.lesson) { this.lesson = false; this.cool = 4; } a.set(NEST.x, NEST.y + 0.4, NEST.z); this.onEvent({ type: 'bank', at: a, n: v, text: String(n) });
     for (let i = 0; i < n && this.mates.length < GANG; i++) { this.mates.push({ state: 'follow', t: 0, back: 0 }); this.onEvent({ type: 'join', at: a, n: this.mates.length }); } if (this.mates.length === GANG && this.ready === GANG) this.onEvent({ type: 'ready' });
   }
   private gang(dt: number) {
@@ -117,7 +121,7 @@ export class Game {
 
   update(dt: number) {
     this.clock += dt; const B = this.body, play = this.phase === 'play'; this.gv.copy(B.pos).sub(this.lastPos).divideScalar(Math.max(dt, 1e-4)); this.lastPos.copy(B.pos); if (this.gv.lengthSq() > 200) this.gv.set(0, 0, 0);
-    if (play) { this.time -= dt; if (this.time <= 0) { this.time = 0; this.phase = 'over'; this.aim.on = this.aim.show = false; this.onEvent({ type: 'end' }); } }
+    if (play) { B.lift = this.bag.length ? 1.5 : 0; /* loaded, you fly at nest height */ if (this.lesson) { this.cool = 99; this.sees = 0; this.rage = 0; } else this.time -= dt; if (this.time <= 0) { this.time = 0; this.phase = 'over'; this.aim.on = this.aim.show = false; this.onEvent({ type: 'end' }); } }
     this.safe -= dt; this.fullT -= dt; this.quiet -= dt; this.beakT -= dt; B.load = play ? Math.min(1, (this.belly + this.bag.length) * 0.2) : 0; this.handsT -= dt; B.lure = null; if (play && B.landing) { let best = 2.6; for (const it of this.items) { if (it.grace > 0 || (isFood(it.kind) ? this.belly >= FULL : this.bag.length >= CARRY)) continue; const d = dist(B.pos, it.pos.x, it.pos.z); if (d < best) { best = d; B.lure = it.pos; } } }
     if (this.phase === 'play') { this.takeAim(); this.grab(); this.bank(); this.gang(dt); } else if (this.phase === 'over') this.aftermath(dt); this.stocks(dt); this.moveItems(dt); this.guardThink(dt); for (const f of this.folk) this.folkThink(f, dt); for (const p of this.everyone()) p.update(dt); this.holdings(); this.moveShots(dt); this.moveDrops(dt);
     for (const s of this.splats) s.t += dt; if (this.splats.length && this.splats[0].t > 22) this.splats.shift();
@@ -137,7 +141,7 @@ export class Game {
       this.items.splice(i, 1); this.group.remove(it.mesh); const s = it.spot, fresh = !!s; if (s) { s.heat += 1; s.wait = isFood(it.kind) ? 15 : 18; }
       this.beak.geometry = this.geo[it.kind]; this.beakT = isFood(it.kind) ? 0.45 : 2.4;
       if (isFood(it.kind)) { this.belly++; this.tally.food++; this.score += 10; this.onEvent({ type: 'eat', at: it.pos, n: 10 }); } else { this.bag.push(it.kind); this.onEvent({ type: 'steal', at: it.pos, n: this.bag.length, text: it.kind }); }
-      if (fresh) { this.anger3(isFood(it.kind) ? 0.09 : 0.15); this.sees = Math.max(this.sees, 7); this.quiet = 0; for (const f of this.folk) if ((f.mood === 'calm' || f.mood === 'back' || f.mood === 'watch') && (f.who === s!.owner || dist(f.p.pos, it.pos.x, it.pos.z) < 2.6)) { f.mood = 'cross'; f.t = 0; f.p.do('gasp', 0.28); } }
+      if (fresh && !this.lesson) { this.anger3(isFood(it.kind) ? 0.09 : 0.15); this.sees = Math.max(this.sees, 7); this.quiet = 0; for (const f of this.folk) if ((f.mood === 'calm' || f.mood === 'back' || f.mood === 'watch') && (f.who === s!.owner || dist(f.p.pos, it.pos.x, it.pos.z) < 2.6)) { f.mood = 'cross'; f.t = 0; f.p.do('gasp', 0.28); } }
     }
   }
   private anger3(k: number) { this.rage += k; }
@@ -175,6 +179,7 @@ export class Game {
       case 'grab': g.stop(dt); if (!this.released && this.stateT > 0.24) { this.released = true; if (d < 1.25 && h < 1.3) this.hurt(B.pos.x - g.pos.x, B.pos.z - g.pos.z); } if (this.stateT > 0.85) { this.set('chase'); this.cool = Math.max(this.cool, 0.7); } break;
       case 'throw': g.stop(dt); if (this.stateT < 0.55) g.face(B.pos.x, B.pos.z, dt, 8); if (!this.released && this.stateT > 0.62) { this.released = true; this.throwAt(L); } if (this.stateT > 1.25) { this.set('chase'); this.cool = gap * rnd(0.85, 1.25); } break;
       case 'patrol': case 'chase': {
+        if (this.lesson) { if (dist(g.pos, GUARD_HOME.x, GUARD_HOME.z) > 0.6) { g.goTo(GUARD_HOME.x, GUARD_HOME.z, speed, dt); g.do('walk'); } else { g.stop(dt); g.do('search', 0.3); } break; }
         if (this.sees <= 0) { // wander, but keep drifting back to whatever you rob most
           this.goalT -= dt; if (this.goalT <= 0 || dist(g.pos, this.goal.x, this.goal.z) < 1.2) { if (this.goalT <= 0) { let best = -1; for (const s of this.spots) { const k = s.heat * 1.4 + Math.random() - dist(g.pos, s.x, s.z) * 0.02; if (k > best) { best = k; this.goal = { x: s.x + rnd(-0.8, 0.8), z: s.z + 1.1 }; } } this.goalT = rnd(6, 10); } g.stop(dt); g.do('search', 0.3); } else { g.goTo(this.goal.x, this.goal.z, speed * 0.85, dt); g.do(speed > 2.4 ? 'run' : 'walk'); }
           break;
@@ -222,7 +227,7 @@ export class Game {
     const p = f.p, B = this.body, g = this.guard; f.t += dt; p.gaze = f.mood === 'cross' || dist(p.pos, B.pos.x, B.pos.z) < 5 ? B.pos : null;
     switch (f.mood) {
       case 'calm': { p.stop(dt); // in plain sight on the sand, you get noticed; from behind or above, you do not
-        const d = dist(p.pos, B.pos.x, B.pos.z), e = Math.atan2(B.pos.x - p.pos.x, B.pos.z - p.pos.z) - p.yaw, seen = this.phase === 'play' && f.who !== 'bruno' && d < 3.6 && B.pos.y - p.pos.y < 0.9 && B.tumble <= 0 && Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) < 1.1; f.sus = Math.max(0, f.sus + (seen ? dt * (d < 2 ? 1.6 : 1) : -dt * 0.7)); if (f.sus > 0.8) { f.mood = 'watch'; f.t = f.sus = 0; f.swat = 0; p.do('gasp', 0.2); p.head(a); this.onEvent({ type: 'noticed', at: a, text: f.who }); } break; }
+        const d = dist(p.pos, B.pos.x, B.pos.z), e = Math.atan2(B.pos.x - p.pos.x, B.pos.z - p.pos.z) - p.yaw, seen = this.phase === 'play' && !this.lesson && f.who !== 'bruno' && d < 3.6 && B.pos.y - p.pos.y < 0.9 && B.tumble <= 0 && Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) < 1.1; f.sus = Math.max(0, f.sus + (seen ? dt * (d < 2 ? 1.6 : 1) : -dt * 0.7)); if (f.sus > 0.8) { f.mood = 'watch'; f.t = f.sus = 0; f.swat = 0; p.do('gasp', 0.2); p.head(a); this.onEvent({ type: 'noticed', at: a, text: f.who }); } break; }
       case 'watch': { p.stop(dt); const d = dist(p.pos, B.pos.x, B.pos.z), h = B.pos.y - p.pos.y; if (f.t > 0.45 && f.swat <= 0) p.do('hips', 0.25); p.face(B.pos.x, B.pos.z, dt); if (f.swat > 0) { f.swat -= dt; if (f.swat <= 0.9 && f.swat + dt > 0.9 && d < 1.45 && h < 1.1) this.hurt(B.pos.x - p.pos.x, B.pos.z - p.pos.z); } else if (f.t > 0.7 && d < 1.3 && h < 1) { f.swat = 1.14; p.redo('grab', 0.1); } f.sus = d > 4.6 || h > 1.6 || this.phase !== 'play' ? f.sus + dt : 0; if (f.sus > 1.4) { f.mood = 'back'; f.t = f.sus = 0; } break; }
       case 'cross': p.stop(dt); if (f.t > 0.55) { p.do('fist', 0.25); p.face(B.pos.x, B.pos.z, dt); } if (f.t > 3.2) { f.mood = 'back'; f.t = 0; } break;
       case 'panic': // run straight through the lifeguard's day

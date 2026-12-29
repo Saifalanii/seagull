@@ -5,6 +5,8 @@ An original 3D arcade game about a mischievous seagull, built for iPhone Safari 
 - **Steal.** Belongings (teal rings) are carried, three at most. They score nothing until they are in the nest.
 - **Fly home.** The nest is on the roof of the lifeguard's own tower, so it can only be reached by air. Each thing delivered brings a gull; two or three at once score more.
 - **Lift.** With five gulls at your side, go to the cooler and stay close for five seconds. Win and the next day is shorter, with a quicker lifeguard.
+- **First round.** A short intro shows the cooler and the nest. Until the first delivery the clock stands still and the lifeguard stays at his tower.
+- **Gold light.** It always stands over the next place to go. Carrying loot, you fly at nest height by yourself.
 - **Travel light.** Snacks and loot both slow you down, and a hit makes you drop everything you carry.
 - **Sneak.** Walk up to people in plain sight and they swat you. Come from behind or above.
 - **Drop.** Snacks (orange rings) fill the belly. Aim with the circle from the air; a hit puts the lifeguard down for four seconds.

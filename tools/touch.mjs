@@ -10,6 +10,7 @@ await p.goto(url + '?probe'); await p.waitForSelector('body.ready', { timeout: 4
 // software drawing is slow, and this checks behaviour, not pixels
 await p.evaluate(() => { window.probe.renderer.setPixelRatio(0.35); });
 const res = {}, ok = (n, v) => { res[n] = v ? 'ok' : 'FAIL'; }; await p.tap('#play'); ok('start button', await p.waitForFunction(() => window.probe.game.phase === 'play', null, { timeout: 5000 }).then(() => true, () => false));
+ok('first round opens with the intro', await p.evaluate(() => document.body.classList.contains('intro') && window.probe.game.lesson)); for (let i = 0; i < 6 && (await p.evaluate(() => document.body.classList.contains('intro'))); i++) { await p.waitForTimeout(700); await p.touchscreen.tap(180, 180); } ok('intro ends and play begins', await p.evaluate(() => !document.body.classList.contains('intro'))); await p.evaluate(() => { window.probe.game.lesson = false; });
 const cdp = await c.newCDPSession(p), flip = ([x, y, id]) => (upright ? { x: H - y, y: x, id } : { x, y, id }), touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(flip) });
 /** middle of an element in game coordinates */
 const mid = async (s) => { const r = await p.locator(s).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; return upright ? [y, H - x] : [x, y]; };
