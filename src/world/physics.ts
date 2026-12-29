@@ -3,12 +3,14 @@ import { ground, PROPS, PALMS, ROCKS, WORLD_R, WIDE, WALK_X, WALK_Z, SEA, NEST, 
 export const CANOPY_R = 1.32, CANOPY_TOP = 2.5;
 interface Disc { x: number; z: number; r: number; top: number }
 /** Something with a top to stand on. `y` gives its surface height above its base, or -Infinity beside it. */
-interface Perch { x: number; z: number; r: number; y: (dx: number, dz: number) => number; base: number; thick: number }
+interface Perch { x: number; z: number; r: number; y: (dx: number, dz: number) => number; base: number; thick: number; cloth?: boolean }
 
+/** umbrellas are folded in bad weather and after dark: nothing to stand on or under */
+export const shade = { open: true };
 const discs: Disc[] = [], perches: Perch[] = [];
 for (const p of PROPS) {
   const g = ground(...p.at), [x, z] = p.at, disc = (r: number, top: number, ax = x, az = z) => discs.push({ x: ax, z: az, r, top: g + top });
-  if (p.kind === 'umbrella') { disc(0.06, 2); perches.push({ x, z, r: CANOPY_R, y: (a, b) => CANOPY_TOP - 0.5 * Math.pow(Math.hypot(a, b) / CANOPY_R, 1.7), base: g, thick: 0.35 }); }
+  if (p.kind === 'umbrella') { disc(0.06, 2); perches.push({ x, z, r: CANOPY_R, y: (a, b) => CANOPY_TOP - 0.5 * Math.pow(Math.hypot(a, b) / CANOPY_R, 1.7), base: g, thick: 0.35, cloth: true }); }
   else if (p.kind === 'tower') {
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw), local = (a: number, b: number): [number, number] => [a * c - b * s, a * s + b * c];
     disc(1.25, 1.55); disc(0.85, 3, x - 0.35 * s, z - 0.35 * c);
@@ -23,7 +25,13 @@ for (const p of PALMS) discs.push({ x: p.at[0], z: p.at[1], r: 0.22 * p.s, top: 
 perches.push({ x: NEST.x, z: NEST.z, r: 0.72, y: () => NEST.y + 0.2, base: 0, thick: 0.6 });
 /** the cooler can be carried off, so it gets its own entry */
 export const coolerDisc: Disc = { x: COOLER.x, z: COOLER.z, r: COOLER.r, top: ground(COOLER.x, COOLER.z) + COOLER.h }; discs.push(coolerDisc);
+/** the cooler stands somewhere else at every lunch */
+export function moveCooler(x: number, z: number) { COOLER.x = coolerDisc.x = x; COOLER.z = coolerDisc.z = z; coolerDisc.top = ground(x, z) + COOLER.h; }
+/** room to stand: distance to the nearest solid thing */
+export const roomAt = (x: number, z: number) => Math.min(...discs.map((d) => (d === coolerDisc ? 99 : Math.hypot(d.x - x, d.z - z) - d.r)));
 
+const fires: Disc[] = Array.from({ length: 6 }, () => ({ x: 999, z: 999, r: 0.36, top: 0 })); discs.push(...fires);
+export function setFires(at: { x: number; z: number }[]) { fires.forEach((f, i) => { const q = at[i]; f.x = q?.x ?? 999; f.z = q?.z ?? 999; f.top = q ? ground(q.x, q.z) + 0.7 : 0; }); }
 discs.push({ x: CAGE.x, z: CAGE.z, r: CAGE.r, top: ground(CAGE.x, CAGE.z) + CAGE.h });
 let rockCell = 0.3, rockH: Record<string, number> = {};
 export function setRocks(m: { cell: number; h: Record<string, number> }) { rockCell = m.cell; rockH = m.h; }
@@ -37,14 +45,14 @@ function rockTop(x: number, z: number): number {
 /** Highest thing the gull could stand on at (x,z) when its feet are at height y. */
 export function support(x: number, z: number, y: number): number {
   let best = ground(x, z);
-  for (const p of perches) { const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz > p.r * p.r) continue; const top = p.base + p.y(dx, dz); if (y > top - p.thick && top > best) best = top; }
+  for (const p of perches) { if (p.cloth && !shade.open) continue; const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz > p.r * p.r) continue; const top = p.base + p.y(dx, dz); if (y > top - p.thick && top > best) best = top; }
   const r = rockTop(x, z); if (r > best && y > r - 0.5) best = r;
   return best;
 }
 /** Underside of anything directly overhead. */
 export function ceiling(x: number, z: number, y: number): number {
   let c = Infinity;
-  for (const p of perches) { const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz > p.r * p.r) continue; const top = p.base + p.y(dx, dz); if (y <= top - p.thick) c = Math.min(c, top - p.thick); }
+  for (const p of perches) { if (p.cloth && !shade.open) continue; const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz > p.r * p.r) continue; const top = p.base + p.y(dx, dz); if (y <= top - p.thick) c = Math.min(c, top - p.thick); }
   return c;
 }
 /** Eases the gull out of solid things, never faster than a few centimetres a step. */

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { view } from '../core/view.ts';
 import { ground, NEST, COOLER, CAGE } from '../world/layout.ts';
+import { LUNCHES } from './lunches.ts';
 import { BROOD, GANG, LIVES, type Game, type GameEvent } from './Game.ts';
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const MOODS = ['Practice: no rush', 'Lifeguards strolling', 'Lifeguards running', 'Lifeguards furious'];
@@ -22,7 +23,7 @@ export class Hud {
     switch (e.type) {
       case 'eat': p('Yum!', e.at!, 'food'); break; case 'full': p('Belly full!', e.at!, 'bad'); break;
       case 'steal': p(`${NAME[e.text!] ?? name(e.text!)}!`, e.at!, 'loot'); break; case 'hands': p('One at a time!', e.at!, 'bad'); break;
-      case 'away': this.say(AWAY[e.text!]); break; case 'nabbed': p('Got one!', e.at!, 'bad big'); this.say('A lifeguard has one of your gulls! Drop one on him.'); break; case 'jailed': this.say('Your gull is in the cage by the tower. Pull the door open!'); break;
+      case 'away': this.say(AWAY[e.text!]); break; case 'dropped': p('Dropped it!', e.at!, 'loot big'); break; case 'gust': this.say('The wind turns!'); break; case 'nabbed': p('Got one!', e.at!, 'bad big'); this.say('A lifeguard has one of your gulls! Drop one on him.'); break; case 'jailed': this.say('Your gull is in the cage by the tower. Pull the door open!'); break;
       case 'locked': this.say('Caught! But you have friends.'); again($('#fade'), 'go'); break; case 'freed': p(e.text === 'dropped' ? 'Dropped it!' : 'Free!', e.at!, 'loot big'); if (e.text === 'me') this.say('Free again, with one feather. That works only once!'); break;
       case 'shout': p('Lifeguard!', e.at!, 'bad big'); if ((this.game.person(e.text as any)?.mad ?? 0) >= 2) this.say(`${name(e.text!)} is furious! Once more and there will be trouble.`); break; case 'hunt': p('That does it!', e.at!, 'bad big'); break; case 'zzz': p('Zzz', e.at!, 'food'); break; case 'win': p('Heist!', e.at!, 'loot big'); break;
       case 'splat': p(e.text === 'guard' ? 'Bullseye!' : 'Splat!', e.at!, ''); break; case 'chain': p('Pile-up!', e.at!, ''); break; case 'duck': p('He ducked!', e.at!, 'bad'); break; case 'miss': p('Missed!', e.at!, 'food'); break; case 'noticed': p('Hey, you!', e.at!, 'bad'); break;
@@ -62,6 +63,7 @@ export class Hud {
   /** What stands between you and the next present, in one line. */
   private clue(): string {
     const g = this.game, it = g.target; if (!it) return 'Your present is on its way back to its owner'; const the = THE[it.kind], f = g.person(it.spot?.owner), who = f ? f.who[0].toUpperCase() + f.who.slice(1) : ''; if (g.tug.k > 0) return 'Pull! Stay still';
+    if (it.g) return g.belly || g.ready ? `A lifeguard has ${the}. ${g.belly ? 'Drop one on that head!' : 'Fly there and tap Call!'}` : 'Eat a snack first, then drop one on a lifeguard'; if (it.wind) return `The wind has ${the}. Fly after it!`.replace('sunglasses. Fly after it', 'sunglasses. Fly after them'); if (g.person(it.spot?.owner)?.home.act === 'lie' && it.spot?.owner !== 'bruno') return g.free(it) ? `${who} sleeps next to ${the}. Land and tiptoe` : `${who} woke up! Back off for a moment`;
     if (it.by) return `${who} took ${the} along! Stay away until things calm down`; if (it.loose) return `Pick up ${the} again, quick!`; if (!f) return `Nobody is watching ${the}. Land and pull it loose`; if (f.who === 'bruno' && f.mood === 'calm') return `Bruno sleeps next to ${the}. Land and tiptoe`; if (g.free(it)) return `Quick! Land and pull at ${the}`;
     switch (f.who) {
       case 'otto': return `Otto has ${the}. ` + (f.mood === 'wash' ? 'There he goes!' : g.belly ? 'Drop one on his head' : 'Eat a snack, then drop one on him'); case 'rosa': return `Rosa has ${the}. ${f.mood === 'fetch' ? 'There she goes!' : 'Fly right at her and snatch her snack'}`;
@@ -69,5 +71,5 @@ export class Hud {
       case 'lena': return `Lena has ${the}. ${g.watch.some((q) => q.to) ? 'A lifeguard is running to her. Back off and watch!' : 'Fly close to annoy her'}`; default: return `${who} woke up! Back off until he dozes off`;
     }
   }
-  over() { const g = this.game, t = g.tally, n = g.mates.length, left = GANG - n; $('#final').innerHTML = growth(g.meals + (g.won ? 1 : 0), g.won); $('#record').textContent = g.fledging ? 'New eggs are waiting in the nest' : g.won ? `${BROOD - g.meals - 1} more lunch${g.meals === BROOD - 2 ? '' : 'es'} and they can fly` : 'You lost all your feathers'; $('#rank').textContent = g.fledging ? 'They can fly! You raised them all.' : g.won ? 'Your chicks are full, and growing!' : !left ? 'So close! Your chicks are still hungry.' : `Your chicks are still hungry. ${left} more gull${left === 1 ? '' : 's'} needed.`; const row = (a: string, b: string | number) => `<div><span>${a}</span><b>${b}</b></div>`; $('#tally').innerHTML = row('Gang', `${n} of ${GANG}`) + row('Direct hits', t.splats) + row('Times you were hit', t.hits); }
+  over() { const g = this.game, t = g.tally, n = g.mates.length, left = GANG - n; $('#final').innerHTML = growth(g.meals + (g.won ? 1 : 0), g.won); $('#record').textContent = g.fledging ? 'New eggs are waiting in the nest' : g.won ? `${BROOD - g.meals - 1} more lunch${g.meals === BROOD - 2 ? '' : 'es'} and they can fly. Next: ${LUNCHES[g.meals + 1].name}` : 'You lost all your feathers'; $('#rank').textContent = g.fledging ? 'They can fly! You raised them all.' : g.won ? 'Your chicks are full, and growing!' : !left ? 'So close! Your chicks are still hungry.' : `Your chicks are still hungry. ${left} more gull${left === 1 ? '' : 's'} needed.`; const row = (a: string, b: string | number) => `<div><span>${a}</span><b>${b}</b></div>`; $('#tally').innerHTML = row('Gang', `${n} of ${GANG}`) + row('Direct hits', t.splats) + row('Times you were hit', t.hits); }
 }

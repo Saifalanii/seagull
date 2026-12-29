@@ -6,7 +6,7 @@ An original 3D arcade game about a mischievous seagull, built for iPhone Safari 
 - **Bring it to your nest,** on the roof of the lifeguard's own tower, one at a time. The gull that wanted it joins you and wears it from then on. The five slots at the top show what today's gulls want.
 - **Lift.** With five gulls at your side, go to the cooler and stay close for five seconds. The gang carries it home and lunch rains on the chicks.
 - **No clock.** You have three feathers. Every hit costs one and makes you drop the present, which goes back to its owner if you leave it. Every delivery gives a feather back. While the gang lifts, hits only slow the lift. Lose all three and you are locked up.
-- **Every day is dealt anew:** who sits where, who has what and which five presents are wanted. The first day keeps to the easy people, Maya and Lena join in on the second. Lifeguards get slightly quicker for the first six days.
+- **Every lunch is dealt anew:** who sits where, who has what and which five presents are wanted. Lifeguards get slightly quicker for the first six days.
 - **First round.** Three short scenes tell the story. The first present belongs to nobody, and nobody bothers you until it is delivered.
 - **Gold light and the line at the top** always show the next place to go and how to get past whoever is there.
 - **Two lifeguards,** one for each half of the beach. They stroll until you fly in their face, carry or pull something close by, or make them angry. Left alone they calm down. They never throw at the same moment.
@@ -15,6 +15,14 @@ An original 3D arcade game about a mischievous seagull, built for iPhone Safari 
 - **Locked up.** Out of feathers with at least one gull free, you wake up in the cage. Tap Call and the gang breaks you out with one feather. This works once a day; after that, or without a gull, you try the same day again.
 - **Anger.** Droppings add up for everyone but Otto: the first is wiped off, after the second they shout for a lifeguard, after the third they pick up their present, go red and chase you with it. It fades with time.
 - **Seven lunches.** Every cooler is one lunch, and the chicks grow with each. After the seventh they fly, and new eggs hatch. The title and end cards show how far they are.
+- **One beach, seven ways.** Each lunch has its own light, its own rule, and its own place for the cooler and the start (`src/game/lunches.ts`, `src/world/looks.ts`):
+  1. Sunny morning: everyone guards one thing, trick them.
+  2. Siesta: everyone is asleep, land softly and tiptoe.
+  3. Lost property: the lifeguards carry all five presents and drop one when you hit or mob them.
+  4. Morning mist: Maya and Lena join in, and nobody sees far.
+  5. Stormy wind: the presents blow along the beach, catch them.
+  6. Campfire night: people sit by their fires, umbrellas are folded, and lifeguards only see you in their torchlight.
+  7. The big feast: a bit of everything, and then the chicks fly.
 
 | Person | How to get them away |
 |---|---|

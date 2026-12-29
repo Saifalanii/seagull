@@ -41,7 +41,7 @@ export class GullBody {
 
   constructor() { this.pos.y = support(this.pos.x, this.pos.z, 5); this.prev.copy(this.pos); }
 
-  reset() { this.pos.set(0.4, 0, 1.2); this.pos.y = support(0.4, 1.2, 5); this.prev.copy(this.pos); this.yaw = this.prevYaw = Math.PI; this.speed = this.vy = this.yawRate = this.tumble = this.load = 0; this.pilot = this.lure = this.held = null; this.drift.set(0, 0); this.set('ground'); }
+  reset(x = 0.4, z = 1.2, yaw = Math.PI) { this.pos.set(x, support(x, z, 5), z); this.prev.copy(this.pos); this.yaw = this.prevYaw = yaw; this.speed = this.vy = this.yawRate = this.tumble = this.load = 0; this.pilot = this.lure = this.held = null; this.drift.set(0, 0); this.set('ground'); }
   private set(m: Mode) { this.mode = m; this.modeTime = 0; this.landing = this.falling = false; this.alt = this.hop = this.pos.y + HOP; }
 
   launch() { if (this.mode !== 'air') { this.set('air'); this.vy = 3.5; } this.landing = this.falling = false; }

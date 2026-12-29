@@ -8,6 +8,8 @@ export const shared = {
   uFolkShadow: { value: null as THREE.DepthTexture | null },
   uFolkShadowMatrix: { value: new THREE.Matrix4() },
   uNoise: { value: null as THREE.Texture | null },
+  /** how hard the wind blows */ uGust: { value: 1 },
+  /** 1 after dark: two torches and a soft glow round the gull */ uNight: { value: 0 }, uTorch: { value: [new THREE.Vector3(0, -99, 0), new THREE.Vector3(0, -99, 0)] }, uTorchDir: { value: [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 1)] }, uGullAt: { value: new THREE.Vector3() }, /** campfires: where, and how bright */ uFire: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
   /** gull position in view space: scenery between it and the lens dissolves */
   uGullFeet: { value: 0 },
   uGullView: { value: new THREE.Vector3(0, 0, -3) },
@@ -27,6 +29,7 @@ varying vec3 vFolkShadow;
 uniform mat4 uGullShadowMatrix;
 uniform mat4 uFolkShadowMatrix;
 uniform float uTime;
+uniform float uGust;
 `;
 const FRAG_PARS = /* glsl */ `
 varying vec4 vMat;
@@ -40,6 +43,13 @@ uniform sampler2D uNoise;
 uniform float uTime;
 uniform vec3 uGullView;
 uniform float uGullFeet;
+uniform float uNight; uniform vec3 uTorch[2]; uniform vec3 uTorchDir[2]; uniform vec3 uGullAt; uniform vec4 uFire[6];
+vec3 lamps(vec3 p, vec3 n) {
+  vec3 o = vec3(0.0);
+  for (int i = 0; i < 2; i++) { vec3 d = p - uTorch[i]; float l = length(d); d /= l; float c = dot(normalize(d.xz), normalize(uTorchDir[i].xz)); o += vec3(1.0, 0.84, 0.52) * smoothstep(0.85, 0.985, c) * smoothstep(10.5, 6.0, l) * smoothstep(1.4, 3.4, l) * (0.55 + 0.45 * max(0.0, -dot(n, d))) * (0.8 + 0.9 / (0.6 + 0.12 * l * l)); }
+  for (int i = 0; i < 6; i++) { vec3 d = uFire[i].xyz - p; float q = dot(d, d); if (q < 30.0) o += vec3(1.0, 0.5, 0.17) * uFire[i].w * (1.0 - q / 30.0) * (1.5 / (0.5 + q)) * (0.35 + 0.65 * max(0.0, dot(n, d) / sqrt(q))); }
+  float g = length(p - uGullAt); return o + vec3(0.62, 0.76, 1.0) * 0.42 * smoothstep(4.0, 0.0, g);
+}
 float folkShadow() {
   vec3 q = vFolkShadow; float edge = max(abs(q.x - 0.5), abs(q.y - 0.5)); if (edge > 0.499 || q.z > 1.0) return 1.0;
   float o = 0.8 / 1536.0; return mix(0.25 * (texture(uFolkShadow, q + vec3(o, 0.5 * o, 0.0)) + texture(uFolkShadow, q + vec3(-0.5 * o, o, 0.0)) + texture(uFolkShadow, q + vec3(-o, -0.5 * o, 0.0)) + texture(uFolkShadow, q + vec3(0.5 * o, -o, 0.0))), 1.0, smoothstep(0.44, 0.499, edge));
@@ -111,7 +121,7 @@ export function surface(o: SurfaceOptions): THREE.MeshStandardMaterial {
       .replace('#include <color_fragment>', `#include <color_fragment>\n ${o.seeThrough ? SEE_THROUGH : ''}\n float rough = vMat.x;\n ${o.color ?? ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n ${o.normal ?? ''}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n ${o.emissive ?? ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n if (uNight > 0.5) totalEmissiveRadiance += diffuseColor.rgb * lamps(vWPos, inverseTransformDirection(normal, viewMatrix));\n ${o.emissive ?? ''}`)
       .replace('#include <lights_fragment_begin>', SUN_LOOP);
   };
   m.customProgramCacheKey = () => o.name;

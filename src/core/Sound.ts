@@ -45,6 +45,7 @@ export class Sound {
       case 'steal': this.play('cloth', { vol: 0.7 }); this.play('gull', { vol: 0.28, rate: 1.2, wait: 0.12 }); break;
       case 'bank': this.play('soft', { vol: 0.5 }); for (let i = 0; i < 3; i++) this.play('gull', { vol: 0.2, rate: 2 + i * 0.12, wait: 0.12 + i * 0.13, gap: 0 }); break; // the chicks
       case 'tug': this.play('cloth', { vol: 0.5, rate: 1.25, key: 'tug' }); this.play('creak', { vol: 0.3, rate: 1.7, key: 'tug2' }); break;
+      case 'gust': this.play('whoosh', { vol: 0.5, rate: 0.45, key: 'gust' }); break; case 'dropped': this.play('soft', { at, vol: 0.8 }); this.play('gull', { vol: 0.3, rate: 1.2, wait: 0.1 }); break;
       case 'nabbed': this.play('gull', { at, vol: 0.9, rate: 1.35, gap: 0 }); this.play('laugh', { at, vol: 0.5, wait: 0.4 }); break;
       case 'jailed': case 'locked': this.play('thud', { vol: 0.7, rate: 1.3 }); this.play('creak', { vol: 0.6, rate: 1.3 }); this.play('gull', { vol: 0.5, rate: 0.85, wait: 0.5, gap: 0 }); break;
       case 'freed': this.play('creak', { vol: 0.6, rate: 1.6 }); this.play('cackle', { vol: 0.55, wait: 0.2 }); break;
@@ -82,7 +83,7 @@ export class Sound {
 
   /** The sea, far-off gulls, and sounds that follow what the game is doing. */
   update(dt: number, g: Game) {
-    const c = this.ctx; if (!c || !this.ready || c.state !== 'running') return; const p = this.v.setFromMatrixPosition(this.camera.matrixWorld), far = Math.max(0, p.z - shoreZ(p.x)); this.sea.gain.setTargetAtTime(0.3 + 0.45 / (1 + far * 0.12), c.currentTime, 0.4);
+    const c = this.ctx; if (!c || !this.ready || c.state !== 'running') return; const p = this.v.setFromMatrixPosition(this.camera.matrixWorld), far = Math.max(0, p.z - shoreZ(p.x)); this.sea.gain.setTargetAtTime((0.3 + 0.45 / (1 + far * 0.12)) * (g.lunchNow.id === 'storm' ? 1.7 : g.lunchNow.id === 'night' ? 0.8 : 1), c.currentTime, 0.4);
     // the bed: one long beach recording, each pass fading into the next so there is no seam
     this.seaT -= dt; if (this.seaT <= 0 && this.bank.sea) { const b = this.bank.sea[0], t = c.currentTime, s = c.createBufferSource(), e = c.createGain(), from = this.played.sea ? 0 : rnd(0, 20), len = b.duration - from; s.buffer = b; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1.1, t + 3); e.gain.setValueAtTime(1.1, t + len - 3); e.gain.linearRampToValueAtTime(0, t + len); s.connect(e).connect(this.sea); s.start(t, from); this.seaT = len - 3; this.played.sea = (this.played.sea ?? 0) + 1; }
     // now and then a bigger wave rolls in over it, somewhere along the shore
