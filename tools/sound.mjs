@@ -14,7 +14,7 @@ const mark = {}, at = async (n) => { mark[n] = await S(() => window.rec.length *
 const cue = async (name, f, ms = 1500) => { await at(name); await S(f); await wait(ms); };
 await S(() => { const g = window.probe.game; g.items.length = 0; g.lesson = true; window.probe.body.pos.set(0, 1, 2); }); /* practice: nobody bothers the gull */ await wait(1200); await at('sea only'); await wait(8000);
 const E = (t, near) => `{ const g = window.probe.game; g.onEvent({ type: '${t}', n: 2, text: '${t === 'splat' ? 'guard' : t === 'noticed' ? 'maya' : 'phone'}', at: ${near ? 'g.body.pos' : 'g.guard.pos'} }); }`;
-for (const [t, near] of [['steal', 1], ['eat', 1], ['full', 1], ['bank', 1], ['join', 1], ['call', 1], ['anger'], ['windup'], ['miss'], ['hit', 1], ['splat'], ['noticed'], ['chain'], ['tug', 1], ['away'], ['splash', 1], ['ready', 1]]) await cue(t, E(t, near), t === 'call' ? 2600 : 1400);
+for (const [t, near] of [['steal', 1], ['eat', 1], ['full', 1], ['bank', 1], ['join', 1], ['call', 1], ['anger'], ['windup'], ['miss'], ['hit', 1], ['splat'], ['noticed'], ['chain'], ['tug', 1], ['nabbed'], ['jailed', 1], ['freed', 1], ['shout'], ['hunt'], ['away'], ['splash', 1], ['ready', 1]]) await cue(t, E(t, near), t === 'call' ? 2600 : 1400);
 await cue('fly', () => window.probe.body.launch(), 2500);
 await cue('win', () => { const g = window.probe.game; g.won = true; g.onEvent({ type: 'win', at: g.cooler.pos, n: 1 }); g.won = false; }, 2600);
 const played = await S(() => window.probe.sound.played); for (const k of ['sea', 'gull', 'cackle', 'whistle', 'squish', 'slap', 'gasp', 'burp', 'eat', 'cloth', 'flap', 'thud', 'soft']) if (!played[k]) ok('heard: ' + k, false); ok('every kind of sound plays', !Object.values(res).some((v) => v.startsWith('FAIL')), played);

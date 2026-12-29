@@ -112,6 +112,23 @@ function radio(): Mesh {
   m.add(tube(curve([[-0.09, 0.14, 0], [-0.085, 0.185, 0], [0, 0.2, 0], [0.085, 0.185, 0], [0.09, 0.14, 0]], 14), () => 0.008, 6, () => ({ c: CREAM, m: [0.4, 0, 0, 0] }), [0, 0, 1])); m.add(tube([[0.1, 0.14, -0.02], [0.17, 0.31, -0.03]], () => 0.004, 5, () => ({ c: hex('#C9CED6'), m: [0.2, 0, 0, 0] }), [0, 0, 1])); return m;
 }
 
-const raw: Record<string, () => Mesh> = { chips, icecream, hotdog, donut, melon, sunglasses, phone, camera, wallet, hat, radio, flipflop, ball, ring, dropping, splat, nest, chick, bigcooler };
+/** Driftwood posts and slats: the lifeguards' lock-up, open at the front. The door is its own piece, hinged at its left edge. */
+const WOOD = (s: number) => (t: number) => ({ c: mix3(hex('#8A6A48'), hex('#C9A77A'), 0.5 + 0.35 * noise(t * 9, s * 3.1, 2) + 0.15 * Math.sin(t * 60 + s)), m: [0.9, 0, 0, 0] as M4 });
+const pole = (m: Mesh, p: V3, q: V3, r: number, s: number) => m.add(tube([p, [(p[0] + q[0]) / 2 + 0.006 * Math.sin(s), (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + 0.006 * Math.cos(s)], q], () => r, 7, WOOD(s), Math.abs(q[1] - p[1]) > 0.5 ? [0, 0, 1] : [0, 1, 0]));
+function cage(): Mesh {
+  const m = new Mesh(), W = 0.5, H = 1.05; let s = 0;
+  for (const x of [-W, W]) for (const z of [-W, W]) pole(m, [x, -0.15, z], [x, H + 0.06, z], 0.042, s++);
+  for (const y of [0.05, H]) { for (const z of [-W, W]) if (y > 1 || z < 0) pole(m, [-W - 0.05, y, z], [W + 0.05, y, z], 0.032, s++); for (const x of [-W, W]) pole(m, [x, y, -W - 0.05], [x, y, W + 0.05], 0.032, s++); }
+  for (let k = 1; k < 6; k++) { const u = -W + (k / 6) * 2 * W; pole(m, [u, 0, -W], [u, H, -W], 0.019, s++); for (const x of [-W, W]) pole(m, [x, 0, u], [x, H, u], 0.019, s++); pole(m, [u, H + 0.012, -W], [u, H + 0.012, W], 0.019, s++); }
+  m.add(sculpt((x, y, z) => box([x, y, z], [0, H + 0.13, W + 0.05], [0.27, 0.085, 0.012], 0.012), [-0.31, H + 0.02, W + 0.01], [0.31, H + 0.24, W + 0.09], 0.02, (p, _n, ao) => ({ c: sh(Math.abs(p[1] - H - 0.13) > 0.06 || Math.abs(p[0]) > 0.24 ? CREAM : CORAL, ao), m: [0.7, 0, 0, 0] })));
+  for (const [a, b] of [[-0.12, 0.05], [0, -0.05], [0.12, 0.05]]) m.add(sculpt((x, y, z) => ellipsoid([x, y, z], [a, H + 0.13 + b * 0.3, W + 0.065], [0.035, 0.03, 0.008]), [a - 0.05, H + 0.07, W + 0.04], [a + 0.05, H + 0.19, W + 0.085], 0.012, () => ({ c: CREAM, m: [0.7, 0, 0, 0] })));
+  return m;
+}
+function cagedoor(): Mesh {
+  const m = new Mesh(), W = 0.96, H = 0.98; let s = 40; for (const y of [0.08, H]) pole(m, [0.02, y, 0], [W, y, 0], 0.028, s++); for (let k = 0; k < 7; k++) { const x = 0.05 + (k / 6) * (W - 0.09); pole(m, [x, 0.06, 0], [x, H + 0.02, 0], k % 6 ? 0.019 : 0.03, s++); }
+  m.add(sculpt((x, y, z) => box([x, y, z], [W - 0.06, 0.52, 0.045], [0.05, 0.06, 0.018], 0.014), [W - 0.14, 0.43, 0.01], [W + 0.02, 0.61, 0.09], 0.014, () => ({ c: BUTTER, m: [0.25, 0, 0, 0] }))); return m;
+}
+
+const raw: Record<string, () => Mesh> = { chips, icecream, hotdog, donut, melon, sunglasses, phone, camera, wallet, hat, radio, flipflop, ball, ring, dropping, splat, nest, chick, bigcooler, cage, cagedoor };
 const BUDGET: Record<string, number> = { icecream: 800, hotdog: 1000, donut: 1500, melon: 900, sunglasses: 900, phone: 600, camera: 800, wallet: 500, hat: 700, radio: 900, flipflop: 500, dropping: 260, splat: 420, chick: 1500, nest: 4400, bigcooler: 3600 };
 export const ITEMS: Record<string, () => Mesh> = Object.fromEntries(Object.entries(raw).map(([n, f]) => [n, () => (BUDGET[n] ? simplify(f(), BUDGET[n]) : f())]));

@@ -33,13 +33,15 @@ export class GullBody {
   alt = 0;
   /** flying home by itself at this height, after the win */
   pilot: number | null = null;
+  /** locked up: stays exactly here */
+  held: THREE.Vector3 | null = null;
   private edged = false;
   onEvent: (e: GullEvent, strength: number) => void = () => {};
   private flyWas = false; private flyBuffer = 0; private falling = false; private hop = 0; private drift = new THREE.Vector2();
 
   constructor() { this.pos.y = support(this.pos.x, this.pos.z, 5); this.prev.copy(this.pos); }
 
-  reset() { this.pos.set(0.4, 0, 1.2); this.pos.y = support(0.4, 1.2, 5); this.prev.copy(this.pos); this.yaw = this.prevYaw = Math.PI; this.speed = this.vy = this.yawRate = this.tumble = this.load = 0; this.pilot = this.lure = null; this.drift.set(0, 0); this.set('ground'); }
+  reset() { this.pos.set(0.4, 0, 1.2); this.pos.y = support(0.4, 1.2, 5); this.prev.copy(this.pos); this.yaw = this.prevYaw = Math.PI; this.speed = this.vy = this.yawRate = this.tumble = this.load = 0; this.pilot = this.lure = this.held = null; this.drift.set(0, 0); this.set('ground'); }
   private set(m: Mode) { this.mode = m; this.modeTime = 0; this.landing = this.falling = false; this.alt = this.hop = this.pos.y + HOP; }
 
   launch() { if (this.mode !== 'air') { this.set('air'); this.vy = 3.5; } this.landing = this.falling = false; }
@@ -48,6 +50,7 @@ export class GullBody {
 
   step(dt: number, inp: GullInput, camYaw: number) {
     this.prev.copy(this.pos); this.prevYaw = this.yaw; this.modeTime += dt;
+    if (this.held) { if (this.mode !== 'ground') this.set('ground'); this.pos.copy(this.held); this.speed = this.vy = this.yawRate = this.tumble = 0; this.flapping = false; this.flyWas = true; this.drift.set(0, 0); this.dive = damp(this.dive, 0, 8, dt); this.braking = damp(this.braking, 0, 6, dt); return; }
     const mag = Math.min(1, Math.hypot(inp.x, inp.y)), steering = mag > 0.05;
     // stick up = away from the camera; a thumb slightly off centre still means straight ahead
     const lean = Math.atan2(inp.x, inp.y), CONE = 0.24, want = camYaw - (Math.sign(lean) * Math.max(0, Math.abs(lean) - CONE) * Math.PI) / (Math.PI - CONE);

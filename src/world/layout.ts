@@ -89,5 +89,7 @@ export const ROCKS: [number, number, [number, number, number]][] = [[-43, -12.6,
 /** the bandit's nest, on the roof of the lifeguard's own tower */
 const TOWER = PROPS.find((p) => p.kind === 'tower')!.at;
 export const NEST = { x: TOWER[0] - 0.16, z: TOWER[1] - 0.29, y: ground(...TOWER) + 3.62 };
+/** beside the tower: where lifeguards lock up gulls */
+export const CAGE = { x: -18.9, z: -1.7, r: 0.6, h: 1.1 };
 /** where the big picnic cooler stands */
 export const COOLER = { x: 2.1, z: -4.3, r: 0.85, h: 1.0 };

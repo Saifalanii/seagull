@@ -3,7 +3,7 @@ const TAU = Math.PI * 2, REST = new HPose();
 export const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const sm = (a: number, b: number, x: number) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const { sin, cos, PI } = Math;
-export type Act = 'stand' | 'hips' | 'walk' | 'run' | 'throw' | 'whistle' | 'slip' | 'wipe' | 'fist' | 'grab' | 'panic' | 'lie' | 'sit' | 'lounge' | 'hold' | 'gasp' | 'search' | 'duck' | 'perch' | 'swat';
+export type Act = 'stand' | 'hips' | 'walk' | 'run' | 'throw' | 'whistle' | 'slip' | 'wipe' | 'fist' | 'grab' | 'panic' | 'lie' | 'sit' | 'lounge' | 'hold' | 'gasp' | 'search' | 'duck' | 'perch' | 'swat' | 'carry';
 /** Fills p with the pose for an act. t: seconds in the act, g: gait phase, v: speed. */
 export function strike(p: HPose, act: Act, t: number, g: number, v: number, seed: number) {
   Object.assign(p, REST); const br = sin(t * 1.8 + seed), sway = sin(t * 0.8 + seed * 2);
@@ -27,6 +27,7 @@ export function strike(p: HPose, act: Act, t: number, g: number, v: number, seed
       if (act === 'search') { p.raiseR = 1.25; p.swingR = 0.55; p.elbowR = 2.05; p.turnR = 0.7; p.wristR = 0.2; p.pitch = 0.08; p.headYaw = sin(t * 1.6) * 0.75; p.twist = sin(t * 1.6) * 0.3; p.scowl = 0.6; }
       break;
     case 'walk': gait(0); p.scowl = 0.4; break;
+    case 'carry': gait(0.35); p.twist *= 0.3; p.raiseL = p.raiseR = 0.25; p.swingL = p.swingR = 1.15 + tremble * 0.04; p.elbowL = p.elbowR = 0.75 + tremble * 0.05; p.turnL = p.turnR = 0.35; p.scowl = -0.2; p.mouth = 0.35; p.head = -0.12; break;
     case 'run': gait(1); p.scowl = 0.9; p.mouth = 0.35; break;
     case 'panic': gait(1); p.pitch = 0.02; p.spine = -0.08; p.raiseL = 2.35 + sin(t * 13) * 0.3; p.raiseR = 2.35 + sin(t * 13 + 2) * 0.3; p.swingL = p.swingR = 0.2; p.elbowL = 0.7 + sin(t * 15) * 0.4; p.elbowR = 0.7 + sin(t * 15 + 1) * 0.4; p.mouth = 0.85 + tremble * 0.12; p.brow = 1; p.scowl = -0.6; p.lid = -0.75; p.headYaw = sin(t * 5) * 0.4; break;
     case 'throw': { // wind up for 0.62 s, let go, follow through

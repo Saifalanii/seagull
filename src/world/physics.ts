@@ -1,4 +1,4 @@
-import { ground, PROPS, PALMS, ROCKS, WORLD_R, WIDE, WALK_X, WALK_Z, SEA, NEST, COOLER } from './layout.ts';
+import { ground, PROPS, PALMS, ROCKS, WORLD_R, WIDE, WALK_X, WALK_Z, SEA, NEST, COOLER, CAGE } from './layout.ts';
 
 export const CANOPY_R = 1.32, CANOPY_TOP = 2.5;
 interface Disc { x: number; z: number; r: number; top: number }
@@ -24,6 +24,7 @@ perches.push({ x: NEST.x, z: NEST.z, r: 0.72, y: () => NEST.y + 0.2, base: 0, th
 /** the cooler can be carried off, so it gets its own entry */
 export const coolerDisc: Disc = { x: COOLER.x, z: COOLER.z, r: COOLER.r, top: ground(COOLER.x, COOLER.z) + COOLER.h }; discs.push(coolerDisc);
 
+discs.push({ x: CAGE.x, z: CAGE.z, r: CAGE.r, top: ground(CAGE.x, CAGE.z) + CAGE.h });
 let rockCell = 0.3, rockH: Record<string, number> = {};
 export function setRocks(m: { cell: number; h: Record<string, number> }) { rockCell = m.cell; rockH = m.h; }
 function rockTop(x: number, z: number): number {
