@@ -57,20 +57,22 @@ node tools/play.mjs out.png '[{"run":1}]'  # scripted screenshots (needs npm run
 
 The last two need Playwright and its Chromium.
 
-## Sounds to make
+## Sound
 
-Every event is one short, plain sound, so all of them can be generated in code. Names are `GameEvent` and `GullEvent` types.
+Recordings live in `sounds/` as `<cue>-<n>.mp3`; `tools/forge/sounds.ts` packs them and `src/core/Sound.ts` plays them. To replace or add a take, drop in a file with that name and build. Where each one came from: `sounds/CREDITS.md`.
 
-| Sound | Events |
+| Heard | When |
 |---|---|
-| Waves (loop) | always |
-| Squawk | `call`, `return`, `win` |
-| Chirp | `bank`, `join` |
-| Whistle | `anger` |
-| Wing flap | takeoff, `GullAnimator.onFlap` |
-| Pop | `steal`, `eat` |
-| Splat | `splat`, `burst`, `duck` |
-| Whoosh | `windup` |
-| Thud | `hit`, `miss`, land, `chain` |
-| Short "hey" tone | `noticed` |
-| Creak | `heave` |
+| Sea | always, louder near the water |
+| Gulls | far off now and then; stealing, a new gull, the gang ready, Call, getting hit, winning |
+| Chicks | a delivery |
+| Wings, steps, landing, splash | moving |
+| Eating, burp | a snack; a full belly |
+| Whistle | the lifeguard gets angrier; time is up |
+| Whoosh, slap, thud | a throw, a hit, someone falling |
+| Squish | a dropping lands |
+| Gasp | someone notices you |
+| Rope creak | the gang lifts the cooler |
+| Ticks | the last ten seconds |
+
+`node tools/sound.mjs .` checks sound in the built game and saves a recording of it.
